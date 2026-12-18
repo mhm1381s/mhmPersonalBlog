@@ -1,0 +1,1 @@
+{"$schema":"https://turbo.build/schema.json","tasks":{"build":{"dependsOn":["^build"],"outputs":[".next/**","!.next/cache/**"],"env":["AUTH_SECRET","AUTH_GITHUB_ID","AUTH_GITHUB_SECRET","ADMIN_GITHUB_ID","TURSO_DATABASE_URL","TURSO_AUTH_TOKEN","DATABASE_URL","BLOB_READ_WRITE_TOKEN","NEXT_PUBLIC_SITE_URL","UPLOAD_LIMIT_BYTES","LOCAL_MEDIA_DIR"]}}}

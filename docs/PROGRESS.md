@@ -1,0 +1,13 @@
+# Progress
+
+Implemented the Next.js workspace, responsive bilingual public site, theme controls, SQLite/libSQL data layer, protected CMS, upload and publication workflows, and route-level SEO. Added an isolated browser harness and local data fixtures. The preview uses verified project seeds and an original monogram. No personal articles, journal posts, photos, or documents have been supplied or invented.
+
+Deployment setup remains dependent on the owner supplying the original images, configuring OAuth, Turso, and private Blob, choosing the GitHub repository, and authorizing publication. GitHub and Vercel were consulted read-only. The Cloud preview is private. A live production deployment and real GitHub OAuth exchange are outside the verified local run.
+
+## Verification
+
+Frozen-lockfile installation, ESLint, TypeScript, four Vitest cases, five Chromium browser scenarios, and the production build passed. Both migrations were applied to the preview SQLite database. Verified desktop and mobile layouts in Persian and English at 375, 390, 768, 1024, 1440, and 1920 pixels. Inspected screenshots of the Persian desktop and mobile themes and the dark English desktop view.
+
+Browser verification covered owner authorization with an isolated Auth.js session, drafts, publishing and unpublishing, localized slugs, upload and download access, responsive gallery images and keyboard lightbox behavior, articles, journal, RSS, library search, and persisted theme and language settings. The compiled server returned HTTP 200 on representative public, localized project, sign-in, sitemap, and RSS routes.
+
+An isolated Lighthouse 13.9 mobile simulation on the compiled Persian homepage scored 95 for performance, 100 for accessibility, and 100 for SEO. The sample used local seed data and no owner photos. A concurrent audit scored 78 for performance while retaining 100 for accessibility and SEO.

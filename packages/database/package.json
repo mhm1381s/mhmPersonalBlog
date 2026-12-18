@@ -1,0 +1,12 @@
+{
+  "name": "@mh/database",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "dependencies": {
+    "@mh/core": "workspace:*",
+    "@libsql/client": "^0.17.0",
+    "drizzle-orm": "^0.45.0"
+  }
+}

@@ -1,0 +1,198 @@
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { expect,test,type BrowserContext } from "@playwright/test";
+
+const secret = "isolated-playwright-only-0123456789-0123456789";
+const ownerId = "182164064";
+
+async function setSession(context:BrowserContext,githubId:string) {
+  const localRequire = createRequire(resolve("packages/auth/package.json"));
+  const {encode} = await import(pathToFileURL(localRequire.resolve("next-auth/jwt")).href) as {
+    encode:(args:{secret:string;salt:string;token:{githubId:string;sub:string;name:string}})=>Promise<string>;
+  };
+  const cookie = "authjs.session-token";
+  const token = await encode({secret,salt:cookie,token:{githubId,sub:githubId,name:"Isolated test session"}});
+  await context.addCookies([{name:cookie,value:token,url:"http://localhost:3100",httpOnly:true,sameSite:"Lax"}]);
+}
+
+test("localized navigation, theme persistence, mobile menu, and responsive widths",async ({page},testInfo) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/fa$/);
+  await expect(page.locator("html")).toHaveAttribute("dir","rtl");
+  await expect(page.getByRole("heading",{level:1})).toHaveText("برنامه‌نویسی، یادگیری و زندگی");
+  await page.getByRole("link",{name:"تغییر زبان به انگلیسی"}).click();
+  await expect(page.locator("html")).toHaveAttribute("dir","ltr");
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/en$/);
+  await page.getByLabel("Appearance",{exact:true}).click();
+  await page.getByRole("button",{name:"Dark",exact:true}).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
+  for (const width of [375,390,768,1024,1440,1920]) {
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({width:1440,height:1050});
+  await page.screenshot({path:testInfo.outputPath("en-dark.png"),fullPage:true,animations:"disabled"});
+  await page.getByLabel("Appearance",{exact:true}).click();
+  await page.getByRole("button",{name:"Light",exact:true}).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme","light");
+  await page.getByRole("navigation",{name:"Navigation menu"}).getByRole("link",{name:"Projects"}).click();
+  await expect(page).toHaveURL(/\/en\/projects$/);
+  await page.getByRole("link",{name:"GolangLearning",exact:true}).click();
+  await expect(page).toHaveURL(/\/en\/projects\/golang-learning$/);
+  await page.getByRole("link",{name:"Switch to Persian"}).click();
+  await expect(page).toHaveURL(/\/fa\/projects\/.+/);
+  await expect(page.getByRole("heading",{level:1})).toHaveText("GolangLearning");
+  await page.goto("/fa");
+  for (const width of [375,390,768,1024,1440,1920]) {
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({width:1440,height:1050});
+  await page.screenshot({path:testInfo.outputPath("fa-light.png"),fullPage:true,animations:"disabled"});
+  await page.setViewportSize({width:390,height:844});
+  await page.screenshot({path:testInfo.outputPath("fa-mobile.png"),fullPage:true,animations:"disabled"});
+  await page.locator(".mobile-nav summary").click();
+  await page.getByRole("navigation",{name:"منوی پیمایش"}).getByRole("link",{name:"کتابخانه"}).click();
+  await expect(page).toHaveURL(/\/fa\/library$/);
+});
+
+test("anonymous and wrong-account sessions are denied",async ({context,page,request}) => {
+  await page.goto("/en/admin/articles/new");
+  await expect(page).toHaveURL(/\/en\/admin\/sign-in$/);
+  expect((await request.get("/api/admin/media")).status()).toBe(401);
+  expect((await request.get("/api/media/c8463a26-dba5-4ba2-9515-96b4fffb760e")).status()).toBe(404);
+  await setSession(context,"123456789");
+  await page.goto("/en/admin");
+  await expect(page).toHaveURL(/\/en\/admin\/sign-in$/);
+});
+
+test("owner uploads and edits a private file, then publishes and unpublishes a library entry",async ({context,page,browser}) => {
+  await setSession(context,ownerId);
+  const visitor = await browser.newContext({baseURL:"http://localhost:3100"});
+  try {
+    await page.goto("/en/admin/media");
+    await expect(page.getByRole("heading",{level:1})).toHaveText("Media library");
+    await page.locator('input[type="file"]').setInputFiles({name:"workflow-test.txt",mimeType:"text/plain",buffer:Buffer.from("Isolated browser fixture")});
+    const upload = page.waitForResponse((response) => response.url().endsWith("/api/admin/media") && response.request().method() === "POST");
+    await page.getByRole("button",{name:"Upload file"}).click();
+    const uploaded = await upload;
+    expect(uploaded.status(),await uploaded.text()).toBe(201);
+    const file = page.getByRole("link",{name:"workflow-test.txt"});
+    await expect(file).toBeVisible();
+    const asset = (await file.getAttribute("href"))!;
+    expect((await visitor.request.get(asset)).status()).toBe(404);
+    expect((await context.request.get(asset)).status()).toBe(200);
+
+    await page.goto("/en/admin/library/new");
+    await page.locator('input[name="en.title"]').fill("Workflow reference");
+    await page.locator('input[name="en.slug"]').fill("workflow-reference");
+    await page.locator('textarea[name="en.summary"]').fill("A temporary reference for the isolated browser test.");
+    await page.locator('textarea[name="en.body"]').fill("Testing **Markdown** safely.");
+    await page.getByRole("button",{name:"Choose media"}).click();
+    await page.getByRole("button",{name:"workflow-test.txt"}).click();
+    await page.getByRole("dialog").getByRole("button",{name:"Close",exact:true}).last().click();
+    await expect(page.locator("input[name=media]")).toHaveCount(1);
+    await page.getByRole("button",{name:"Save draft"}).click();
+    await expect(page).toHaveURL(/\/en\/admin\/library\/[a-f0-9-]{36}$/);
+    await page.reload();
+    await expect(page.locator('input[name="en.title"]')).toHaveValue("Workflow reference");
+    await expect(page.getByRole("link",{name:"Open saved preview"})).toBeVisible();
+    expect((await visitor.request.get("/en/library/workflow-reference")).status()).toBe(404);
+    await page.locator('textarea[name="en.body"]').fill("Updated **Markdown** safely.");
+    await page.getByRole("button",{name:"Publish",exact:true}).click();
+    await expect(page.getByRole("button",{name:"Unpublish"})).toBeVisible();
+    const publicPage = await visitor.newPage();
+    await publicPage.goto("/en/library?q=Workflow");
+    await publicPage.getByRole("link",{name:"Workflow reference"}).click();
+    await expect(publicPage.locator(".prose strong")).toHaveText("Markdown");
+    await expect(publicPage.locator(".prose")).toContainText("Updated");
+    expect(await (await visitor.request.get(asset)).text()).toBe("Isolated browser fixture");
+    await page.getByRole("button",{name:"Unpublish"}).click();
+    await expect(page.getByRole("button",{name:"Save draft"})).toBeVisible();
+    expect((await visitor.request.get(asset)).status()).toBe(404);
+    expect((await visitor.request.get("/en/library/workflow-reference")).status()).toBe(404);
+  } finally {await visitor.close();}
+});
+
+test("owner publishes a gallery album and visitors can open and close its lightbox",async ({context,page,browser}) => {
+  await setSession(context,ownerId);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/en/admin/media");
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 300;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#4a4a4a";
+    context.fillRect(0,0,canvas.width,canvas.height);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await page.locator('input[type="file"]').setInputFiles({name:"gallery-fixture.png",mimeType:"image/png",buffer:Buffer.from(png,"base64")});
+  const response = page.waitForResponse((response) => response.url().endsWith("/api/admin/media") && response.request().method() === "POST");
+  await page.getByRole("button",{name:"Upload file"}).click();
+  const result = await response;
+  expect(result.status(),await result.text()).toBe(201);
+  const {id} = await result.json() as {id:string};
+
+  await page.goto("/en/admin/gallery/new");
+  await page.locator('input[name="en.title"]').fill("Isolated gallery fixture");
+  await page.locator('input[name="en.slug"]').fill("gallery-fixture");
+  await page.getByRole("button",{name:"Choose media"}).click();
+  await page.getByRole("button",{name:"gallery-fixture.webp"}).click();
+  await page.getByRole("dialog").getByRole("button",{name:"Close",exact:true}).last().click();
+  await page.getByRole("button",{name:"Publish",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Unpublish"})).toBeVisible();
+
+  const visitor = await browser.newContext({baseURL:"http://localhost:3100"});
+  try {
+    const album = await visitor.newPage();
+    await album.goto("/en/gallery");
+    await album.getByRole("link",{name:"Isolated gallery fixture"}).click();
+    const opener = album.getByRole("button",{name:"Open · Isolated gallery fixture"});
+    await opener.click();
+    await expect(album.getByRole("dialog",{name:"Photos"})).toBeVisible();
+    await expect(album.getByRole("dialog").getByRole("img")).toBeVisible();
+    await expect.poll(() => album.getByRole("dialog").getByRole("img").evaluate((image:HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    const variantWidth = await album.evaluate(async (assetId) => {
+      const file = await fetch("/api/media/"+assetId+"?w=640");
+      return (await createImageBitmap(await file.blob())).width;
+    },id);
+    expect(variantWidth).toBe(640);
+    await album.keyboard.press("Escape");
+    await expect(album.getByRole("dialog")).toBeHidden();
+    await expect(opener).toBeFocused();
+  } finally {await visitor.close();}
+});
+
+test("article and journal publication supplies rendered Markdown and a localized RSS feed",async ({context,page,browser}) => {
+  await setSession(context,ownerId);
+  for (const [section,title,slug] of [
+    ["articles","Browser test article","browser-test-article"],
+    ["journal","Browser test journal","browser-test-journal"],
+  ]) {
+    await page.goto("/en/admin/"+section+"/new");
+    await page.locator('input[name="en.title"]').fill(title);
+    await page.locator('input[name="en.slug"]').fill(slug);
+    await page.locator('textarea[name="en.body"]').fill("Text for an isolated test.\n\n~~~js\nconst sample = 42;\n~~~\n");
+    await page.getByRole("button",{name:"Publish",exact:true}).click();
+    await expect(page.getByRole("button",{name:"Unpublish"})).toBeVisible();
+  }
+  const visitor = await browser.newContext({baseURL:"http://localhost:3100"});
+  try {
+    const reading = await visitor.newPage();
+    await reading.goto("/en/articles/browser-test-article");
+    await expect(reading.locator("pre[dir=ltr] code .hljs-keyword")).toHaveText("const");
+    await reading.goto("/en/journal");
+    await expect(reading.getByText(/Text for an isolated test/)).toBeVisible();
+    await reading.getByRole("link",{name:"Browser test journal"}).click();
+    await expect(reading.getByRole("heading",{level:1})).toHaveText("Browser test journal");
+    const feeds = await Promise.all([visitor.request.get("/rss/en"),visitor.request.get("/rss/fa")]);
+    const [en,fa] = await Promise.all(feeds.map((feed) => feed.text()));
+    expect(en).toContain("Browser test journal");
+    expect(en).toContain("Browser test article");
+    expect(fa).not.toContain("Browser test article");
+  } finally {await visitor.close();}
+});

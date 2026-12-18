@@ -1,0 +1,8 @@
+{
+  "name": "@mh/i18n",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "dependencies": {}
+}
