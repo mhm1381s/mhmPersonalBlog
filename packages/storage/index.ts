@@ -89,6 +89,18 @@ export async function writeAsset(key:string, data:Buffer, contentType:string) {
 }
 
 export async function readAsset(key:string) {
+  if (/^editorial\/[a-z0-9-]+(?:\.[a-z]{2})?\.(?:webp|md)$/.test(key)) {
+    const file = resolve(key);
+    try { return new Uint8Array(await readFile(/* turbopackIgnore: true */ file)); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      try { return new Uint8Array(await readFile(/* turbopackIgnore: true */ resolve("apps/web",key))); }
+      catch (fallbackError) {
+        if ((fallbackError as NodeJS.ErrnoException).code === "ENOENT") return null;
+        throw fallbackError;
+      }
+    }
+  }
   if (isRemote()) {
     const result = await get("media/"+key,{access:"private"});
     return result?.statusCode === 200 ? result.stream : null;
@@ -117,6 +129,7 @@ export async function writeUpload(upload:Awaited<ReturnType<typeof prepareUpload
 }
 
 export async function removeUpload(key:string,width:number|null) {
+  if (key.startsWith("editorial/")) return;
   const keys = [key,...imageWidths.flatMap((size) => imageVariant(key,width,size) ?? [])];
   if (isRemote()) { await del(keys.map((item) => "media/"+item)); return; }
   await Promise.all(keys.map(removeAsset));

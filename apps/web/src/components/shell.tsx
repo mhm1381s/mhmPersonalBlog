@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Rss } from "lucide-react";
-import { kinds, type Locale } from "@mh/core";
+import { type Locale } from "@mh/core";
 import { messages } from "@mh/i18n";
 import { localePath, profile } from "@/lib/site";
 import { Language, MobileMenu, ThemeControl } from "./controls";
 
-const nav = ["home","about",...kinds,"contact"] as const;
+const nav = ["home","journal","gallery","library","about","projects","articles","contact"] as const;
 export function Wordmark({brand}:{brand:string}) {
   return <span className="wordmark" dir="ltr"><span className="wordmark-icon" aria-hidden="true">MH</span><span>{brand}</span></span>;
 }

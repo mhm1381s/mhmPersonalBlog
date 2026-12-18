@@ -4,6 +4,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 const config: NextConfig = {
   ...(process.env.MH_E2E === "1" ? {distDir:".next-e2e",typescript:{tsconfigPath:"tsconfig.e2e.json"}} : {}),
   transpilePackages:["@mh/core","@mh/database","@mh/i18n","@mh/auth","@mh/storage"],
+  outputFileTracingIncludes:{"/**":["./editorial/**/*"]},
   serverExternalPackages:["@libsql/client","sharp"],
   poweredByHeader:false,
   devIndicators:false,

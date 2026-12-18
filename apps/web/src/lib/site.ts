@@ -7,7 +7,7 @@ export const profile = cache(getProfile);
 export const localePath = (locale:Locale, path = "") => "/" + locale + (path ? "/" + path : "");
 export const entryPath = (kind:Kind, slug:string) => kind + "/" + encodeURIComponent(slug);
 export const mediaPath = (id:string, download = false) => "/api/media/" + id + (download ? "?download=1" : "");
-export const siteUrl = () => new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").origin;
+export const siteUrl = () => new URL(process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://"+process.env.VERCEL_PROJECT_PRODUCTION_URL : "http://localhost:3000")).origin;
 
 export function localizedMetadata(locale:Locale, title:string, description:string, path:string, otherPath?:string, image?:string):Metadata {
   const canonical = localePath(locale,path);

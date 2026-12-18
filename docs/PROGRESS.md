@@ -11,3 +11,7 @@ Frozen-lockfile installation, ESLint, TypeScript, four Vitest cases, five Chromi
 Browser verification covered owner authorization with an isolated Auth.js session, drafts, publishing and unpublishing, localized slugs, upload and download access, responsive gallery images and keyboard lightbox behavior, articles, journal, RSS, library search, and persisted theme and language settings. The compiled server returned HTTP 200 on representative public, localized project, sign-in, sitemap, and RSS routes.
 
 An isolated Lighthouse 13.9 mobile simulation on the compiled Persian homepage scored 95 for performance, 100 for accessibility, and 100 for SEO. The sample used local seed data and no owner photos. A concurrent audit scored 78 for performance while retaining 100 for accessibility and SEO.
+
+## Phase 2
+
+The homepage now foregrounds a bilingual personal journal, interests and social accounts. Seeded editorial copy draws on the owner's stated interests, with no attributed personal events. The gallery has two labelled AI illustrations and the library has three original worksheet templates in FA and EN. The editable profile links use the handle provided by the owner. The release includes a public-content-only snapshot mode for Vercel pending live database configuration.

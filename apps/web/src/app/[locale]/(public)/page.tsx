@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { BookOpen, Camera, CircleUserRound, Code2, Download, Github, GraduationCap, NotebookPen } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Camera, Gamepad2, Instagram, Linkedin, Puzzle, Send, Trophy, Github, type LucideIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { isLocale, type Kind } from "@mh/core";
-import { findPublicAsset, listPublic } from "@mh/database";
+import { findPublicAsset, listPublic, type PublicEntry } from "@mh/database";
 import { messages } from "@mh/i18n";
 import { EmptyState, EntryCard, Photo } from "@/components/display";
 import { SiteShell } from "@/components/shell";
@@ -10,11 +10,14 @@ import { localePath, localizedMetadata, mediaPath, profile, siteUrl } from "@/li
 
 type Props = {params:Promise<{locale:string}>};
 export const dynamic = "force-dynamic";
+const coverId = "70b081bf-4808-4efb-970a-b3444f726001";
+const iconFor:Record<string,LucideIcon> = {Instagram,Telegram:Send,LinkedIn:Linkedin,GitHub:Github};
+
 export async function generateMetadata({params}:Props) {
   const {locale} = await params;
   if (!isLocale(locale)) return {};
   const person = await profile();
-  return localizedMetadata(locale,person[locale].name,person[locale].bio,"","",person.portrait ? mediaPath(person.portrait) : undefined);
+  return localizedMetadata(locale,person[locale].name,person[locale].bio,"","",mediaPath(person.portrait ?? coverId));
 }
 
 export default async function Home({params}:Props) {
@@ -22,69 +25,70 @@ export default async function Home({params}:Props) {
   if (!isLocale(locale)) notFound();
   const t = messages[locale];
   const person = await profile();
-  const [projects, articles, journal, gallery, portrait, outdoors] = await Promise.all([
-    listPublic("projects",locale,{limit:3}),listPublic("articles",locale,{limit:2}),
-    listPublic("journal",locale,{limit:2}),listPublic("gallery",locale,{limit:2}),
-    person.portrait ? findPublicAsset(person.portrait) : undefined,
-    person.outdoors ? findPublicAsset(person.outdoors) : undefined,
+  const [projects,journal,gallery,library,portrait,cover] = await Promise.all([
+    listPublic("projects",locale,{limit:3}),listPublic("journal",locale,{limit:3}),
+    listPublic("gallery",locale,{limit:2}),listPublic("library",locale,{limit:3}),
+    person.portrait ? findPublicAsset(person.portrait) : undefined,findPublicAsset(coverId),
   ]);
   const p = person[locale];
-  const github = person.links.find((link) => new URL(link.url).hostname === "github.com");
-  const headings = [{kind:"articles",label:t.featured,items:articles.items,link:t.allArticles,Icon:BookOpen},
-    {kind:"journal",label:t.latest,items:journal.items,link:t.allJournal,Icon:NotebookPen}] as const;
+  const fa = locale === "fa";
+  const Arrow = fa ? ArrowLeft : ArrowRight;
+  const topics = [
+    {icon:Puzzle,title:fa ? "شطرنج" : "Chess",id:"ab6d1d54-8f81-47fe-a377-2ac5d1d2b001"},
+    {icon:Trophy,title:fa ? "فوتبال و بایرن" : "Football & Bayern",id:"ab6d1d54-8f81-47fe-a377-2ac5d1d2b002"},
+    {icon:Camera,title:fa ? "عکاسی" : "Photography",id:"ab6d1d54-8f81-47fe-a377-2ac5d1d2b003"},
+    {icon:Gamepad2,title:fa ? "بازی" : "Gaming",id:"ab6d1d54-8f81-47fe-a377-2ac5d1d2b004"},
+  ];
+  const collections:{kind:Kind;label:string;items:PublicEntry[]}[] = [
+    {kind:"gallery",label:t.gallery,items:gallery.items},
+    {kind:"library",label:t.library,items:library.items},
+  ];
   const jsonLd = JSON.stringify({"@context":"https://schema.org","@type":"Person",name:p.name,jobTitle:p.role,
     url:siteUrl()+localePath(locale),sameAs:person.links.map(({url}) => url),
     ...(portrait ? {image:siteUrl()+mediaPath(portrait.id)} : {})}).replace(/</g,"\\u003c");
 
   return <SiteShell locale={locale}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd}}/>
-    <section className="hero">
+    <section className="hero magazine-hero">
       <div className="hero-copy">
         <p className="hero-name"><span aria-hidden="true"/>{p.name}</p>
         <h1>{p.headline}</h1>
-        <p className="hero-role">{p.role}</p>
         <p className="hero-bio">{p.bio}</p>
         <div className="hero-actions">
-          <Link className="button primary" href={localePath(locale,"about")}><CircleUserRound size={17}/>{t.aboutMe}</Link>
-          {github && <a className="button secondary" href={github.url} rel="noreferrer"><Github size={17}/>{github.label}</a>}
-          {person.resume && <a className="button secondary" href={mediaPath(person.resume,true)}><Download size={17}/>{t.resume}</a>}
+          <Link className="button primary" href={localePath(locale,"journal")}><BookOpen size={17}/>{fa ? "خواندن روزنوشت" : "Read the journal"}</Link>
+          <Link className="about-link" href={localePath(locale,"about")}>{t.aboutMe}<Arrow size={16}/></Link>
         </div>
+        <div className="hero-socials">{person.links.map(({label,url}) => {
+          const Icon = iconFor[label];
+          return <a key={url} href={url} rel="noreferrer" aria-label={label}>{Icon && <Icon size={16}/>}<bdi>{label}</bdi></a>;
+        })}</div>
       </div>
-      <div className={"hero-visual" + (portrait ? " has-portrait" : "")}>
-        {portrait ? <Photo asset={portrait} locale={locale} sizes="(max-width: 750px) 100vw, 510px" priority/>
-          : <div className="monogram-art" aria-hidden="true" dir="ltr">
-            <div className="art-grid"/><i className="orbit orbit-one"/><i className="orbit orbit-two"/>
-            <i className="orbit orbit-three"/><i className="art-point point-one"/><i className="art-point point-two"/>
-            <i className="art-plus plus-one"/><i className="art-plus plus-two"/>
-            <span className="big-monogram">MH<span>.</span></span>
-          </div>}
-      </div>
+      <figure className="hero-visual">
+        {(portrait ?? cover) && <Photo asset={(portrait ?? cover)!} locale={locale} sizes="(max-width: 760px) 100vw, 630px" priority/>}
+        {!portrait && cover && <figcaption>{fa ? "میزِ آرام · تصویرسازی" : "A Quiet Desk · Illustration"}</figcaption>}
+      </figure>
     </section>
-    <section className="quick-profile" aria-label={t.learning}>
-      <div><GraduationCap size={19}/><span>{p.education[0] || p.role}</span></div>
-      <div><Code2 size={18}/><span className="focus-summary"><span>{t.learning}</span><bdi>{p.focus.slice(0,2).join(" · ")}</bdi></span></div>
+    <section className="topic-bar" aria-label={t.interests}>
+      <p>{t.interests}</p>
+      <div>{topics.map(({icon:Icon,title,id}) => <Link key={id} href={localePath(locale,"journal")+"?term="+id}><Icon size={17}/>{title}</Link>)}</div>
+      <Link href="#journal-home" aria-label={t.journal} className="topic-scroll"><ArrowDown size={18}/></Link>
     </section>
-    <section className="home-section">
-      <div className="section-head"><h2>{t.selected}</h2><Link href={localePath(locale,"projects")}>{t.allProjects}</Link></div>
+    <section className="home-section magazine-section" id="journal-home">
+      <div className="section-head"><h2>{t.latest}</h2><Link href={localePath(locale,"journal")}>{t.allJournal} <Arrow size={16}/></Link></div>
+      {journal.items.length ? <div className="cards-grid magazine-stories">{journal.items.map((item) => <EntryCard key={item.id} item={item} locale={locale}/>)}</div>
+        : <EmptyState kind="journal" locale={locale}/>}
+    </section>
+    <div className="magazine-collections">
+      {collections.map(({kind,label,items}) => <section key={kind} className="home-section magazine-section">
+        <div className="section-head"><h2>{label}</h2><Link href={localePath(locale,kind)}>{fa ? "مشاهدهٔ همه" : "Browse all"} <Arrow size={16}/></Link></div>
+        {items.length ? <div className={kind === "gallery" ? "gallery-teasers" : "library-teasers"}>{items.map((item) => <EntryCard key={item.id} item={item} locale={locale}/>)}</div>
+          : <EmptyState kind={kind} locale={locale}/>}
+      </section>)}
+    </div>
+    <section className="home-section magazine-section">
+      <div className="section-head"><h2>{t.selected}</h2><Link href={localePath(locale,"projects")}>{t.allProjects} <Arrow size={16}/></Link></div>
       {projects.items.length ? <div className="cards-grid">{projects.items.map((item,index) => <EntryCard key={item.id} {...{item,index,locale}}/>)}</div>
         : <EmptyState kind="projects" locale={locale}/>}
     </section>
-    <div className="editorial-grid home-section">
-      {headings.map(({kind,label,items,link,Icon}) => <section key={kind} className="editorial-panel">
-        <div className="section-head"><h2><Icon size={19}/>{label}</h2><Link href={localePath(locale,kind)}>{link}</Link></div>
-        {items.length ? items.map((item) => <EntryCard key={item.id} item={item} locale={locale}/>)
-          : <EmptyState kind={kind as Kind} locale={locale}/>}
-      </section>)}
-    </div>
-    <div className="editorial-grid home-section">
-      <section className="editorial-panel stack-panel"><div className="section-head"><h2><Code2 size={19}/>{t.stack}</h2></div>
-        <ul className="technology-list">{person.tech.map((name,i) => <li key={name+i}><bdi>{name}</bdi></li>)}</ul>
-      </section>
-      <section className="editorial-panel"><div className="section-head"><h2><Camera size={19}/>{t.gallery}</h2><Link href={localePath(locale,"gallery")}>{t.openGallery}</Link></div>
-        {outdoors ? <Link className="outdoor" href={localePath(locale,"gallery")}><Photo asset={outdoors} locale={locale} sizes="(max-width: 750px) 100vw, 520px"/></Link>
-          : gallery.items.length ? gallery.items.map((item) => <EntryCard key={item.id} item={item} locale={locale}/>)
-            : <EmptyState kind="gallery" locale={locale}/>}
-      </section>
-    </div>
   </SiteShell>;
 }

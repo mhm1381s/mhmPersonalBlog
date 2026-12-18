@@ -35,3 +35,7 @@ Use separate Turso databases, private Blob stores, and OAuth credentials for pro
 4. Assign the production domain after the owner approves public publication and Vercel confirms its availability. Recheck callback, canonical URL, owner access, and anonymous reads on the assigned hostname.
 
 Removing a database entry never removes an attached object automatically. Remove all references and delete the object through the CMS. If a storage deletion fails after the metadata has been removed, delete the orphaned private object from the provider console after reconciling its key with database records.
+
+## Phase 2 editorial deployment
+
+The production build generates a SQLite snapshot from the public, versioned editorial sources. With no remote database configured on Vercel, the site serves that snapshot and the owner console requires a remote database before sign-in. Never deploy a local authoring database. Real CMS edits in production require the Turso, OAuth and private Blob configuration above. Seeded public artwork and worksheets are part of the deployment. The generated editorial WebP images are illustrations, not owner photographs.

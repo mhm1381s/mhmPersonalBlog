@@ -20,7 +20,7 @@ test("localized navigation, theme persistence, mobile menu, and responsive width
   await page.goto("/");
   await expect(page).toHaveURL(/\/fa$/);
   await expect(page.locator("html")).toHaveAttribute("dir","rtl");
-  await expect(page.getByRole("heading",{level:1})).toHaveText("برنامه‌نویسی، یادگیری و زندگی");
+  await expect(page.getByRole("heading",{level:1})).toHaveText("زندگی فقط یک روایت ندارد.");
   await page.getByRole("link",{name:"تغییر زبان به انگلیسی"}).click();
   await expect(page.locator("html")).toHaveAttribute("dir","ltr");
   await page.goto("/");

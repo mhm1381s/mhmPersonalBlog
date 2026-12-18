@@ -11,3 +11,5 @@ next-env.d.ts
 playwright-report/
 test-results/
 coverage/
+apps/web/editorial/site.sqlite*
+apps/web/.editorial-build-*/

@@ -52,9 +52,9 @@ export type Profile = z.infer<typeof profileSchema>;
 export const defaultProfile: Profile = {
   brand: "MHMirzakhani",
   en: {
-    name: "Mohammad Hossein Mirzakhani", headline: "Software, learning, and life.",
+    name: "Mohammad Hossein Mirzakhani", headline: "Life has more than one story.",
     role: "React developer · Computer Engineering MSc student",
-    bio: "I’m Mohammad Hossein Mirzakhani, a React developer and Computer Engineering master’s student. I’ve worked on financial software and I’m currently exploring Go, C#, and ASP.NET Core.",
+    bio: "I’m Mohammad Hossein Mirzakhani. I write about chess, Bayern, photography and the things I learn. This is where my interests, projects and useful notes come together.",
     education: ["MSc in Computer Engineering · In progress", "BSc in Computer Engineering · Islamic Azad University, South Tehran Branch"],
     experience: ["React.js development on financial software · Approximately seven months of professional experience"],
     certifications: ["Cisco Certified Network Associate (CCNA)"],
@@ -62,9 +62,9 @@ export const defaultProfile: Profile = {
     focus: ["Go","C# and ASP.NET Core","Software architecture","AI, networking, and cloud computing"],
   },
   fa: {
-    name: "محمدحسین میرزاخانی", headline: "برنامه‌نویسی، یادگیری و زندگی",
+    name: "محمدحسین میرزاخانی", headline: "زندگی فقط یک روایت ندارد.",
     role: "توسعه‌دهندهٔ React · دانشجوی کارشناسی ارشد مهندسی کامپیوتر",
-    bio: "محمدحسین میرزاخانی هستم، توسعه‌دهندهٔ React و دانشجوی کارشناسی ارشد مهندسی کامپیوتر. تجربهٔ کار روی نرم‌افزار مالی را دارم و این روزها در حال یادگیری Go، زبان C# و ASP.NET Core هستم.",
+    bio: "محمدحسین میرزاخانی‌ام. از شطرنج، بایرن، عکاسی و چیزهایی که یاد می‌گیرم می‌نویسم. اینجا یادداشت‌ها، علاقه‌ها و پروژه‌هایم کنار هم جمع می‌شوند.",
     education: ["کارشناسی ارشد مهندسی کامپیوتر · در حال تحصیل", "کارشناسی مهندسی کامپیوتر · دانشگاه آزاد اسلامی، واحد تهران جنوب"],
     experience: ["توسعه با React.js در پروژهٔ نرم‌افزار مالی · حدود هفت ماه تجربهٔ حرفه‌ای"],
     certifications: ["گواهی Cisco Certified Network Associate (CCNA)"],
@@ -72,7 +72,12 @@ export const defaultProfile: Profile = {
     focus: ["Go","C# و ASP.NET Core","معماری نرم‌افزار","هوش مصنوعی، شبکه و رایانش ابری"],
   },
   tech: ["React", "TypeScript", "Next.js", "Python", "FastAPI"],
-  links: [{label:"GitHub",url:"https://github.com/mhm1381s"}],
+  links: [
+    {label:"Instagram",url:"https://www.instagram.com/mhm1381s/"},
+    {label:"Telegram",url:"https://t.me/mhm1381s"},
+    {label:"LinkedIn",url:"https://www.linkedin.com/in/mhm1381s/"},
+    {label:"GitHub",url:"https://github.com/mhm1381s"},
+  ],
   portrait:null, outdoors:null, resume:null,
 };
 

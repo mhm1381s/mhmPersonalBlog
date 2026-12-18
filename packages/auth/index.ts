@@ -7,6 +7,7 @@ import { ownerMatches } from "./owner.ts";
 const isOwner = (value:unknown) => ownerMatches(value,process.env.ADMIN_GITHUB_ID);
 
 export function authConfigured() {
+  if (process.env.VERCEL === "1" && !process.env.TURSO_DATABASE_URL && !process.env.DATABASE_URL) return false;
   return Boolean(process.env.AUTH_SECRET && process.env.AUTH_GITHUB_ID &&
     process.env.AUTH_GITHUB_SECRET && isOwner(process.env.ADMIN_GITHUB_ID));
 }
