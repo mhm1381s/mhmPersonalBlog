@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Camera, Gamepad2, Instagram, Linkedin, Puzzle, Send, Trophy, Github, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Camera, Flag, Gamepad2, Instagram, Linkedin, Puzzle, Send, Trophy, Github, type LucideIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { isLocale, type Kind } from "@mh/core";
 import { findPublicAsset, listPublic, type PublicEntry } from "@mh/database";
 import { messages } from "@mh/i18n";
 import { EmptyState, EntryCard, Photo } from "@/components/display";
+import { Stories } from "@/components/stories";
 import { SiteShell } from "@/components/shell";
 import { localePath, localizedMetadata, mediaPath, profile, siteUrl } from "@/lib/site";
 
@@ -25,9 +26,9 @@ export default async function Home({params}:Props) {
   if (!isLocale(locale)) notFound();
   const t = messages[locale];
   const person = await profile();
-  const [projects,journal,gallery,library,portrait,cover] = await Promise.all([
+  const [projects,journal,gallery,library,research,portrait,cover] = await Promise.all([
     listPublic("projects",locale,{limit:3}),listPublic("journal",locale,{limit:3}),
-    listPublic("gallery",locale,{limit:2}),listPublic("library",locale,{limit:3}),
+    listPublic("gallery",locale,{limit:2}),listPublic("library",locale,{limit:3}),listPublic("articles",locale,{limit:2}),
     person.portrait ? findPublicAsset(person.portrait) : undefined,findPublicAsset(coverId),
   ]);
   const p = person[locale];
@@ -38,7 +39,9 @@ export default async function Home({params}:Props) {
     {icon:Trophy,title:fa ? "فوتبال و بایرن" : "Football & Bayern",id:"ab6d1d54-8f81-47fe-a377-2ac5d1d2b002"},
     {icon:Camera,title:fa ? "عکاسی" : "Photography",id:"ab6d1d54-8f81-47fe-a377-2ac5d1d2b003"},
     {icon:Gamepad2,title:fa ? "بازی" : "Gaming",id:"ab6d1d54-8f81-47fe-a377-2ac5d1d2b004"},
+    {icon:Flag,title:fa ? "فرمول یک" : "Formula 1",id:"ab6d1d54-8f81-47fe-a377-2ac5d1d2b005"},
   ];
+  const featuredArticle = research.items[0];
   const collections:{kind:Kind;label:string;items:PublicEntry[]}[] = [
     {kind:"gallery",label:t.gallery,items:gallery.items},
     {kind:"library",label:t.library,items:library.items},
@@ -73,11 +76,16 @@ export default async function Home({params}:Props) {
       <div>{topics.map(({icon:Icon,title,id}) => <Link key={id} href={localePath(locale,"journal")+"?term="+id}><Icon size={17}/>{title}</Link>)}</div>
       <Link href="#journal-home" aria-label={t.journal} className="topic-scroll"><ArrowDown size={18}/></Link>
     </section>
+    <Stories locale={locale}/>
     <section className="home-section magazine-section" id="journal-home">
       <div className="section-head"><h2>{t.latest}</h2><Link href={localePath(locale,"journal")}>{t.allJournal} <Arrow size={16}/></Link></div>
       {journal.items.length ? <div className="cards-grid magazine-stories">{journal.items.map((item) => <EntryCard key={item.id} item={item} locale={locale}/>)}</div>
         : <EmptyState kind="journal" locale={locale}/>}
     </section>
+    {featuredArticle && <section className="home-section magazine-section research-section">
+      <div className="section-head"><h2>{fa ? "مطالعه و پژوهش" : "Reading & research"}</h2><Link href={localePath(locale,"articles")}>{t.articles} <Arrow size={16}/></Link></div>
+      <EntryCard item={featuredArticle} locale={locale}/>
+    </section>}
     <div className="magazine-collections">
       {collections.map(({kind,label,items}) => <section key={kind} className="home-section magazine-section">
         <div className="section-head"><h2>{label}</h2><Link href={localePath(locale,kind)}>{fa ? "مشاهدهٔ همه" : "Browse all"} <Arrow size={16}/></Link></div>

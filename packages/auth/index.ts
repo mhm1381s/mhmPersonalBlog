@@ -1,31 +1,53 @@
 import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import { getOwnerCredential, hasWritableDatabase, initializeOwnerCredential, recordOwnerAttempt } from "@mh/database";
+import { makePasswordHash, ownerMatches, passwordMatches, setupCodeMatches, validPassword } from "./owner.ts";
 export { AuthError } from "next-auth";
-import GitHub from "next-auth/providers/github";
 
-import { ownerMatches } from "./owner.ts";
-
-const isOwner = (value:unknown) => ownerMatches(value,process.env.ADMIN_GITHUB_ID);
+const ownerEmail = () => process.env.ADMIN_EMAIL;
+const isOwnerToken = (token: Record<string,unknown>) =>
+  token.ownerProvider === "credentials" && token.ownerSubject === "owner" && ownerMatches(token.ownerEmail,ownerEmail());
 
 export function authConfigured() {
-  if (process.env.VERCEL === "1" && !process.env.TURSO_DATABASE_URL && !process.env.DATABASE_URL) return false;
-  return Boolean(process.env.AUTH_SECRET && process.env.AUTH_GITHUB_ID &&
-    process.env.AUTH_GITHUB_SECRET && isOwner(process.env.ADMIN_GITHUB_ID));
+  return hasWritableDatabase() && Boolean(process.env.AUTH_SECRET && ownerMatches(ownerEmail(),ownerEmail()));
+}
+
+export async function needsOwnerSetup() {
+  return authConfigured() && Boolean(process.env.ADMIN_SETUP_TOKEN_SHA256) && !await getOwnerCredential();
+}
+
+export async function setupOwner(email:string,password:string,code:string) {
+  if (!authConfigured() || !ownerMatches(email,ownerEmail()) || !validPassword(password) ||
+      !setupCodeMatches(code,process.env.ADMIN_SETUP_TOKEN_SHA256)) return false;
+  return initializeOwnerCredential(await makePasswordHash(password));
 }
 
 export const {auth,handlers,signIn,signOut} = NextAuth({
-  trustHost: true,
-  providers:[GitHub],
+  trustHost:true,
+  providers:[Credentials({
+    credentials:{email:{type:"email"},password:{type:"password"}},
+    async authorize({email,password}) {
+      if (!authConfigured() || !ownerMatches(email,ownerEmail()) || !validPassword(password)) return null;
+      const credential = await getOwnerCredential();
+      if (!credential || credential.lockedUntil > Date.now()) return null;
+      const valid = await passwordMatches(password,credential.passwordHash);
+      if (!await recordOwnerAttempt(valid,Date.now())) return null;
+      return {id:"owner",email:ownerEmail()?.trim().toLowerCase(),name:"MHMirzakhani"};
+    },
+  })],
   session:{strategy:"jwt",maxAge:60 * 60 * 8},
   callbacks:{
-    signIn({account,profile}) {
-      return account?.provider === "github" && isOwner(account.providerAccountId) && isOwner(profile?.id);
-    },
-    jwt({token,account}) {
-      if (account?.provider === "github") token.githubId = account.providerAccountId;
-      return isOwner(token.githubId) ? token : null;
+    jwt({token,account,user}) {
+      if (account) {
+        if (account.provider !== "credentials" || user?.id !== "owner" || !ownerMatches(user.email,ownerEmail())) return null;
+        token.ownerProvider = "credentials";
+        token.ownerSubject = "owner";
+        token.ownerEmail = user.email;
+      }
+      return isOwnerToken(token) ? token : null;
     },
     session({session,token}) {
-      return {...session,ownerId:isOwner(token.githubId) ? String(token.githubId) : undefined};
+      return {...session,ownerId:isOwnerToken(token) ? "owner" : undefined};
     },
   },
 });
@@ -33,5 +55,5 @@ export const {auth,handlers,signIn,signOut} = NextAuth({
 export async function ownerSession() {
   if (!authConfigured()) return false;
   const session = await auth() as ({ownerId?:string} | null);
-  return isOwner(session?.ownerId);
+  return session?.ownerId === "owner";
 }

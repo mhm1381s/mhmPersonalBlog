@@ -4,15 +4,15 @@ import { pathToFileURL } from "node:url";
 import { expect,test,type BrowserContext } from "@playwright/test";
 
 const secret = "isolated-playwright-only-0123456789-0123456789";
-const ownerId = "182164064";
+const ownerId = "owner@example.test";
 
-async function setSession(context:BrowserContext,githubId:string) {
+async function setSession(context:BrowserContext,ownerEmail:string) {
   const localRequire = createRequire(resolve("packages/auth/package.json"));
   const {encode} = await import(pathToFileURL(localRequire.resolve("next-auth/jwt")).href) as {
-    encode:(args:{secret:string;salt:string;token:{githubId:string;sub:string;name:string}})=>Promise<string>;
+    encode:(args:{secret:string;salt:string;token:{ownerEmail:string;ownerProvider:string;ownerSubject:string;sub:string;name:string}})=>Promise<string>;
   };
   const cookie = "authjs.session-token";
-  const token = await encode({secret,salt:cookie,token:{githubId,sub:githubId,name:"Isolated test session"}});
+  const token = await encode({secret,salt:cookie,token:{ownerEmail,ownerProvider:"credentials",ownerSubject:"owner",sub:"owner",name:"Isolated test session"}});
   await context.addCookies([{name:cookie,value:token,url:"http://localhost:3100",httpOnly:true,sameSite:"Lax"}]);
 }
 
@@ -194,5 +194,37 @@ test("article and journal publication supplies rendered Markdown and a localized
     expect(en).toContain("Browser test journal");
     expect(en).toContain("Browser test article");
     expect(fa).not.toContain("Browser test article");
+  } finally {await visitor.close();}
+});
+
+
+test("activates the single owner, signs in with a password and publishes a story",async ({page,browser}) => {
+  await page.goto("/en/admin/sign-in");
+  await page.getByLabel("Email",{exact:true}).fill(ownerId);
+  await page.getByLabel("One-time activation code").fill("isolated-playwright-activation-code");
+  const password = "isolated-studio-test-password";
+  await page.getByLabel("Password",{exact:true}).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  await page.getByRole("button",{name:"Activate studio"}).click();
+  await expect(page.getByRole("status")).toContainText("Studio activated");
+  await expect(page.getByLabel("One-time activation code")).toHaveCount(0);
+  await page.getByLabel("Email",{exact:true}).fill(ownerId);
+  await page.getByLabel("Password",{exact:true}).fill(password);
+  await page.getByRole("button",{name:"Sign in",exact:true}).click();
+  await expect(page).toHaveURL(/\/en\/admin$/);
+  await page.getByRole("link",{name:"Post a story"}).click();
+  await expect(page.getByRole("checkbox",{name:/visible for 24 hours/})).toBeChecked();
+  const en = page.locator('section[lang="en"]');
+  await en.getByLabel("Title").fill("An evening in the studio");
+  await en.getByLabel("URL slug").fill("an-evening-in-the-studio");
+  await en.getByLabel("Body (Markdown)").fill("A note for today.");
+  await page.getByRole("button",{name:"Publish",exact:true}).click();
+  await expect(page).toHaveURL(/\/en\/admin\/journal\/[0-9a-f-]+$/);
+  const visitor = await browser.newPage({baseURL:"http://localhost:3100"});
+  try {
+    await visitor.goto("/en/journal");
+    await expect(visitor.getByRole("region",{name:"Stories"}).getByRole("link",{name:"An evening in the studio"})).toBeVisible();
+    await visitor.getByRole("link",{name:"An evening in the studio"}).click();
+    await expect(visitor.getByRole("heading",{level:1})).toHaveText("An evening in the studio");
   } finally {await visitor.close();}
 });

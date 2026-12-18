@@ -14,7 +14,7 @@ Requirements are Node.js 24 LTS and pnpm 11.25.0. Run the following from the mon
 
 Open http://localhost:3000. The optional local seed inserts three verified public GitHub projects. It leaves existing entries intact. The website works with an empty database after migration. Local data defaults to apps/web/.local/data.sqlite and uploads to apps/web/.local/media. Keep those directories in backups if you use the local CMS for real content.
 
-Open /admin for owner sign-in. Populate AUTH_SECRET, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET, and ADMIN_GITHUB_ID in apps/web/.env.local before testing with a real GitHub OAuth App. The development callback is http://localhost:3000/api/auth/callback/github. See [Deployment](docs/DEPLOYMENT.md) for all settings and production callbacks.
+Open /admin for the single-owner studio. Populate AUTH_SECRET, ADMIN_EMAIL and ADMIN_SETUP_TOKEN_SHA256 in apps/web/.env.local to activate a development owner password. See [Deployment](docs/DEPLOYMENT.md) for first-time owner setup and durable storage.
 
 ## Commands
 
@@ -31,7 +31,7 @@ Open /admin for owner sign-in. Populate AUTH_SECRET, AUTH_GITHUB_ID, AUTH_GITHUB
 | pnpm build | Build the web workspace with Turborepo |
 | pnpm start | Run the compiled build |
 
-Set PLAYWRIGHT_CHROMIUM_EXECUTABLE for a preinstalled compatible Chromium. Browser tests use an isolated Auth.js session signed with a fixture key supplied only to the test process and test web server. The real GitHub OAuth exchange requires configured credentials.
+Set PLAYWRIGHT_CHROMIUM_EXECUTABLE for a preinstalled compatible Chromium. Browser tests use an isolated Auth.js session signed with a fixture key supplied only to the test process and test web server. The browser suite also tests one-time password activation and email/password sign-in against an isolated database.
 
 ## Project map
 

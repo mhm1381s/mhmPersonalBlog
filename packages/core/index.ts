@@ -17,12 +17,13 @@ export const translationSchema = z.object({
 });
 export const entrySchema = z.object({
   kind: z.enum(kinds), status: z.enum(["draft", "published"]),
-  visibility: z.enum(["public", "private"]), featured: z.boolean(),
+  visibility: z.enum(["public", "private"]), featured: z.boolean(), story: z.boolean().optional(),
   en: translationSchema.optional(), fa: translationSchema.optional(),
   category: id.nullable(), tags: z.array(id).max(20),
   media: z.array(id).max(24), album: id.nullable(),
   repository: optionalUrl, demo: optionalUrl, projectStatus: z.string().trim().max(80),
 })
+  .refine((value) => !value.story || value.kind === "journal", {path:["story"],message:"Stories are published from the journal"})
   .refine((value) => value.en || value.fa, {path:["en"],message:"Add at least one translation"})
   .refine((value) => value.status !== "published" || value.visibility !== "public" ||
     locales.some((locale) => value[locale] && value[locale].visible !== false),
@@ -54,7 +55,7 @@ export const defaultProfile: Profile = {
   en: {
     name: "Mohammad Hossein Mirzakhani", headline: "Life has more than one story.",
     role: "React developer · Computer Engineering MSc student",
-    bio: "I’m Mohammad Hossein Mirzakhani. I write about chess, Bayern, photography and the things I learn. This is where my interests, projects and useful notes come together.",
+    bio: "I’m Mohammad Hossein Mirzakhani. I write about chess, Bayern, photography and the things I learn. Here I keep notes from my cloud computing coursework, follow Bayern and Formula 1, and share the photographs, reading material, and small projects I want to come back to.",
     education: ["MSc in Computer Engineering · In progress", "BSc in Computer Engineering · Islamic Azad University, South Tehran Branch"],
     experience: ["React.js development on financial software · Approximately seven months of professional experience"],
     certifications: ["Cisco Certified Network Associate (CCNA)"],
@@ -64,7 +65,7 @@ export const defaultProfile: Profile = {
   fa: {
     name: "محمدحسین میرزاخانی", headline: "زندگی فقط یک روایت ندارد.",
     role: "توسعه‌دهندهٔ React · دانشجوی کارشناسی ارشد مهندسی کامپیوتر",
-    bio: "محمدحسین میرزاخانی‌ام. از شطرنج، بایرن، عکاسی و چیزهایی که یاد می‌گیرم می‌نویسم. اینجا یادداشت‌ها، علاقه‌ها و پروژه‌هایم کنار هم جمع می‌شوند.",
+    bio: "محمدحسین میرزاخانی‌ام. از شطرنج، بایرن، عکاسی و چیزهایی که یاد می‌گیرم می‌نویسم. اینجا یادداشت‌های درس رایانش ابری، تماشای فوتبال و فرمول یک، و عکس‌ها و کتاب‌هایی را نگه می‌دارم که دوست دارم دوباره به آن‌ها برگردم.",
     education: ["کارشناسی ارشد مهندسی کامپیوتر · در حال تحصیل", "کارشناسی مهندسی کامپیوتر · دانشگاه آزاد اسلامی، واحد تهران جنوب"],
     experience: ["توسعه با React.js در پروژهٔ نرم‌افزار مالی · حدود هفت ماه تجربهٔ حرفه‌ای"],
     certifications: ["گواهی Cisco Certified Network Associate (CCNA)"],

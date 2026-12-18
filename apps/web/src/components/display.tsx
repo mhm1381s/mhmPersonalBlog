@@ -13,7 +13,7 @@ export const introKey = {projects:"projectIntro",articles:"articleIntro",journal
 export function Photo({asset,locale,sizes,priority=false}:{asset:Asset;locale:Locale;sizes:string;priority?:boolean}) {
   const alt = (locale === "fa" ? asset.altFa : asset.altEn) || messages[locale].photoAlt;
   return <Image src={mediaPath(asset.id)} alt={alt} width={asset.width ?? 800} height={asset.height ?? 600}
-    sizes={sizes} preload={priority}/>;
+    sizes={sizes} loading={priority ? "eager" : undefined} fetchPriority={priority ? "high" : undefined}/>;
 }
 
 export function EntryCard({item,locale,index=0,heading:Heading="h3"}:{item:PublicEntry;locale:Locale;index?:number;heading?:"h2"|"h3"}) {

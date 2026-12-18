@@ -6,6 +6,7 @@ import { findPublicAsset, listPublic, listPublicTerms } from "@mh/database";
 import { messages } from "@mh/i18n";
 import { EmptyState, EntryCard, introKey, Pagination, Photo } from "@/components/display";
 import { Lightbox } from "@/components/lightbox";
+import { Stories } from "@/components/stories";
 import { SiteShell } from "@/components/shell";
 import { localePath, localizedMetadata, profile } from "@/lib/site";
 
@@ -72,6 +73,7 @@ async function Collection({locale,kind,search}:{locale:Locale;kind:Kind;search:A
   const base = localePath(locale,kind);
   return <>
     <header className="page-heading"><h1>{t[kind]}</h1><p>{t[introKey[kind]]}</p></header>
+    {kind === "journal" && page === 1 && !query && !term && <Stories locale={locale}/>}
     {hasFilters && <form className="filters" action={base} method="get" aria-label={t.filters}>
       <label className="search-field"><Search size={17}/><span className="sr-only">{t.search}</span>
         <input type="search" name="q" defaultValue={query} placeholder={kind === "library" ? t.searchDocuments : t.searchHere} maxLength={100}/>

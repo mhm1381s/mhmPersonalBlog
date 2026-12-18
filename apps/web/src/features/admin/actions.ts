@@ -40,7 +40,7 @@ export async function writeEntry(_previous:Result,form:FormData):Promise<Result>
   }));
   const parsed = entrySchema.safeParse({
     ...translations,kind,status:value(form,"intent"),visibility:value(form,"visibility"),
-    featured:form.has("featured"),category:value(form,"category") || null,
+    featured:form.has("featured"),story:form.has("story"),category:value(form,"category") || null,
     tags:form.getAll("tags"),media:form.getAll("media"),album:value(form,"album") || null,
     repository:value(form,"repository"),demo:value(form,"demo"),projectStatus:value(form,"projectStatus"),
   });

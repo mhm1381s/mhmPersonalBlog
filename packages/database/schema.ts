@@ -9,7 +9,7 @@ export const entries = sqliteTable("entries", {
   album: text().references((): AnySQLiteColumn => entries.id, {onDelete:"set null"}),
   repository: text().notNull(), demo: text().notNull(), projectStatus: text("project_status").notNull(),
   createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
-  publishedAt: integer("published_at"),
+  publishedAt: integer("published_at"), expiresAt: integer("expires_at"),
 }, (t) => [
   index("entries_public_idx").on(t.kind,t.status,t.visibility,t.publishedAt),
   index("entries_album_idx").on(t.album),
@@ -49,3 +49,8 @@ export const settings = sqliteTable("settings", {
 export const profileAssets = sqliteTable("profile_assets", {
   slot:text().primaryKey(), assetId:text("asset_id").notNull().references(() => assets.id,{onDelete:"restrict"}),
 }, (t) => [index("profile_assets_asset_idx").on(t.assetId)]);
+
+export const ownerCredentials = sqliteTable("owner_credentials",{
+  id:integer().primaryKey(),passwordHash:text("password_hash").notNull(),
+  failures:integer().notNull().default(0),lockedUntil:integer("locked_until").notNull().default(0),
+});

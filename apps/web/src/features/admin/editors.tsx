@@ -28,8 +28,8 @@ function Translation({language,value}:{language:Locale;value?:Editable["texts"][
   </section>;
 }
 
-export function EntryEditor({entry,terms,media,albums,kind,locale}:{
-  entry?:Editable;terms:Term[];media:MediaOption[];albums:{id:string;title:string}[];kind:Kind;locale:Locale;
+export function EntryEditor({entry,terms,media,albums,kind,locale,story=false}:{
+  entry?:Editable;terms:Term[];media:MediaOption[];albums:{id:string;title:string}[];kind:Kind;locale:Locale;story?:boolean;
 }) {
   const t = useTranslations();
   return <>
@@ -56,6 +56,10 @@ export function EntryEditor({entry,terms,media,albums,kind,locale}:{
           <label>{t("demoUrl")}<input name="demo" type="url" dir="ltr" defaultValue={entry?.demo}/></label>
           <label>{t("projectStatus")}<input name="projectStatus" defaultValue={entry?.projectStatus} maxLength={80}/></label>
         </div>}
+        {kind === "journal" && <label className="check"><input name="story" type="checkbox" defaultChecked={entry ? entry.expiresAt !== null : story}/>{t("story24h")}</label>}
+        {(kind === "library" || kind === "articles") && <label>{t("resourceLink")}
+          <input name="demo" type="url" dir="ltr" defaultValue={entry?.demo} placeholder="https://"/>
+        </label>}
         <label className="check"><input name="featured" type="checkbox" defaultChecked={entry?.featured}/>{t("featuredLabel")}</label>
         {terms.some(({type}) => type === "tag") && <fieldset className="tag-field"><legend>{t("tags")}</legend>
           {terms.filter(({type}) => type === "tag").map(({id,labels}) => <label key={id} className="check">

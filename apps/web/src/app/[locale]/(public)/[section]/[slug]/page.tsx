@@ -45,7 +45,7 @@ export default async function Detail({params,searchParams}:Props) {
   }));
   const words = item.text.body.trim().split(/\s+/).filter(Boolean).length;
   return <SiteShell locale={locale} section={section} alternate={other ? entryPath(section,other.slug) : section}>
-    <article className="detail">
+    <article className="detail" data-kind={section}>
       <Link className="back-link" href={localePath(locale,section)}><Back size={17}/>{t[section]}</Link>
       <header className="page-heading">
         <h1><bdi>{item.text.title}</bdi></h1>
@@ -59,7 +59,7 @@ export default async function Detail({params,searchParams}:Props) {
       </header>
       {(item.repository || item.demo) && <div className="inline-actions">
         {item.repository && <a className="button secondary" href={item.repository} rel="noreferrer"><Github size={17}/>{t.source}</a>}
-        {item.demo && <a className="button secondary" href={item.demo} rel="noreferrer"><ExternalLink size={17}/>{t.demo}</a>}
+        {item.demo && <a className="button secondary" href={item.demo} rel="noreferrer"><ExternalLink size={17}/>{section === "projects" ? t.demo : t.openResource}</a>}
       </div>}
       {section !== "journal" && images.length > 0 && <Lightbox slides={images}/>}
       {item.text.body && <Markdown>{item.text.body}</Markdown>}

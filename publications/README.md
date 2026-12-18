@@ -1,0 +1,4 @@
+# Publication sources
+
+- **Toward adaptive workload scheduling in Kubernetes across the edge-cloud continuum** by Vid Bregar and Matjaz B. Juric, *Cluster Computing* 29, 850 (2026). [Publisher and DOI](https://doi.org/10.1007/s10586-026-06669-7). The English PDF is unchanged and licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The two Persian resources are translations of that article supplied for the site. The PDF identifies itself as a Google machine translation. The Markdown is a separate supplied Persian translation with a source and licence note.
+- **شتاب‌دهنده‌های هوش مصنوعی: سخت‌افزار یادگیری عمیق** by Hamidreza Bolhasani, first Persian edition (2026), is provided for non-commercial reading under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The PDF is unchanged. Individual figures retain the source credits in the book.

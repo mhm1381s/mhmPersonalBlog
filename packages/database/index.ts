@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, exists, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { defaultProfile, locales, searchText, type EntryInput, type Kind, type Locale, type Profile } from "@mh/core";
-import { db } from "./client.ts";
-import { assets, entries, entryAssets, entryTerms, profileAssets, settings, terms, translations } from "./schema.ts";
+import { databaseOperation, db } from "./client.ts";
+export { hasWritableDatabase } from "./client.ts";
+import { assets, entries, entryAssets, entryTerms, ownerCredentials, profileAssets, settings, terms, translations } from "./schema.ts";
 
 export type Asset = typeof assets.$inferSelect;
 export type Term = typeof terms.$inferSelect;
@@ -9,7 +10,8 @@ export type Entry = typeof entries.$inferSelect;
 type Translation = typeof translations.$inferSelect;
 export type PublicEntry = Entry & {text:Translation; media:Asset[]; terms:Term[]};
 export const pageSize = 9;
-const publicEntry = and(eq(entries.status,"published"),eq(entries.visibility,"public"));
+const publicEntry = () => and(eq(entries.status,"published"),eq(entries.visibility,"public"),
+  or(isNull(entries.expiresAt),gt(entries.expiresAt,Date.now())));
 const publicTranslation = eq(translations.visible,true);
 const entrySelection = {entry:entries,text:translations};
 
@@ -28,8 +30,8 @@ async function withRelations(rows: {entry:Entry;text:Translation}[]): Promise<Pu
   }));
 }
 
-export async function listPublic(kind: Kind, locale: Locale, options: {
-  query?:string; term?:string; album?:string; rootsOnly?:boolean; page?:number; limit?:number; chronological?:boolean;
+async function listPublicInternal(kind: Kind, locale: Locale, options: {
+  query?:string; term?:string; album?:string; rootsOnly?:boolean; page?:number; limit?:number; chronological?:boolean; stories?:boolean;
 } = {}) {
   const limit = options.limit ?? pageSize;
   const termFilter = options.term ? exists(db().select({id:entryTerms.termId}).from(entryTerms)
@@ -40,7 +42,8 @@ export async function listPublic(kind: Kind, locale: Locale, options: {
     .innerJoin(assets,eq(assets.id,entryAssets.assetId))
     .where(and(eq(entryAssets.entryId,entries.id),sql`instr(lower(${assets.filename}), ${query}) > 0`))) : undefined;
   const rows = await db().select(entrySelection).from(entries).innerJoin(translations,eq(translations.entryId,entries.id))
-    .where(and(publicEntry,publicTranslation,eq(entries.kind,kind),eq(translations.locale,locale),termFilter,
+    .where(and(publicEntry(),publicTranslation,eq(entries.kind,kind),eq(translations.locale,locale),termFilter,
+      options.stories ? isNotNull(entries.expiresAt) : isNull(entries.expiresAt),
       or(matchesContent,matchesFilename),
       options.album ? eq(entries.album,options.album) : options.rootsOnly ? isNull(entries.album) : undefined))
     .orderBy(...(options.chronological || kind === "journal" ? [] : [desc(entries.featured)]),desc(entries.publishedAt),asc(entries.id))
@@ -48,43 +51,43 @@ export async function listPublic(kind: Kind, locale: Locale, options: {
   return {items:await withRelations(rows.slice(0,limit)),hasMore:rows.length > limit};
 }
 
-export async function findPublic(kind: Kind, locale: Locale, slug: string) {
+async function findPublicInternal(kind: Kind, locale: Locale, slug: string) {
   const rows = await db().select(entrySelection).from(entries).innerJoin(translations,eq(translations.entryId,entries.id))
-    .where(and(publicEntry,publicTranslation,eq(entries.kind,kind),eq(translations.kind,kind),eq(translations.locale,locale),eq(translations.slug,slug))).limit(1);
+    .where(and(publicEntry(),publicTranslation,eq(entries.kind,kind),eq(translations.kind,kind),eq(translations.locale,locale),eq(translations.slug,slug))).limit(1);
   return (await withRelations(rows))[0];
 }
 
-export async function publishedRoutes(limit = 49000) {
+async function publishedRoutesInternal(limit = 49000) {
   return db().select({entryId:entries.id,kind:entries.kind,locale:translations.locale,slug:translations.slug,updatedAt:entries.updatedAt})
-    .from(entries).innerJoin(translations,eq(entries.id,translations.entryId)).where(and(publicEntry,publicTranslation))
+    .from(entries).innerJoin(translations,eq(entries.id,translations.entryId)).where(and(publicEntry(),publicTranslation,isNull(entries.expiresAt)))
     .orderBy(desc(entries.publishedAt)).limit(limit);
 }
 
-export async function entryLocalizedSlugs(id: string) {
+async function entryLocalizedSlugsInternal(id: string) {
   return db().select({locale:translations.locale,slug:translations.slug}).from(translations)
     .where(and(eq(translations.entryId,id),publicTranslation));
 }
 
-export async function listTerms() {
+async function listTermsInternal() {
   return db().select().from(terms).orderBy(asc(terms.type),asc(terms.id));
 }
 
-export async function listPublicTerms(kind: Kind, locale: Locale) {
+async function listPublicTermsInternal(kind: Kind, locale: Locale) {
   return db().selectDistinct({id:terms.id,type:terms.type,labels:terms.labels}).from(terms)
     .innerJoin(entryTerms,eq(terms.id,entryTerms.termId)).innerJoin(entries,eq(entries.id,entryTerms.entryId))
     .innerJoin(translations,eq(translations.entryId,entries.id))
-    .where(and(publicEntry,publicTranslation,eq(entries.kind,kind),eq(translations.locale,locale)));
+    .where(and(publicEntry(),publicTranslation,eq(entries.kind,kind),eq(translations.locale,locale)));
 }
 
-export async function saveTerm(id: string, value: Omit<Term,"id">) {
+async function saveTermInternal(id: string, value: Omit<Term,"id">) {
   await db().insert(terms).values({id,...value}).onConflictDoUpdate({target:terms.id,set:{labels:value.labels}});
 }
 
-export async function deleteTerm(id: string) {
+async function deleteTermInternal(id: string) {
   await db().delete(terms).where(eq(terms.id,id));
 }
 
-export async function listAdmin(kind: Kind, query: string, status: string, page = 1) {
+async function listAdminInternal(kind: Kind, query: string, status: string, page = 1) {
   const filter = and(eq(entries.kind,kind),
     status === "draft" || status === "published" ? eq(entries.status,status) : undefined,
     query ? exists(db().select({id:translations.entryId}).from(translations)
@@ -95,7 +98,7 @@ export async function listAdmin(kind: Kind, query: string, status: string, page 
   return {items:items.slice(0,30).map((entry) => ({...entry,texts:texts.filter((t) => t.entryId === entry.id)})),hasMore:items.length > 30};
 }
 
-export async function albumChoices(locale: Locale) {
+async function albumChoicesInternal(locale: Locale) {
   const rows = await db().select({id:entries.id,locale:translations.locale,title:translations.title})
     .from(entries).innerJoin(translations,eq(translations.entryId,entries.id))
     .where(and(eq(entries.kind,"gallery"),isNull(entries.album)))
@@ -105,7 +108,7 @@ export async function albumChoices(locale: Locale) {
   return [...options].map(([id,title]) => ({id,title}));
 }
 
-export async function getAdminEntry(id: string) {
+async function getAdminEntryInternal(id: string) {
   const [entry] = await db().select().from(entries).where(eq(entries.id,id));
   if (!entry) return undefined;
   const [texts, labels, media] = await Promise.all([
@@ -116,7 +119,7 @@ export async function getAdminEntry(id: string) {
   return {...entry,texts,labels,media:media.map((item) => item.id)};
 }
 
-export async function saveEntry(id: string, input: EntryInput, requireExisting = false) {
+async function saveEntryInternal(id: string, input: EntryInput, requireExisting = false) {
   const now = Date.now();
   await db().transaction(async (tx) => {
     const [existing] = await tx.select().from(entries).where(eq(entries.id,id));
@@ -140,6 +143,9 @@ export async function saveEntry(id: string, input: EntryInput, requireExisting =
       status:input.status,visibility:input.visibility,featured:input.featured,album:input.album,
       repository:input.repository,demo:input.demo,projectStatus:input.projectStatus,updatedAt:now,
       publishedAt:input.status === "published" ? existing?.publishedAt ?? now : null,
+      // Draft stories keep their format, but the 24-hour clock starts at publication.
+      expiresAt:input.story ? input.status === "draft" ? 0 :
+        existing?.status === "published" ? existing.expiresAt ?? now+86_400_000 : now+86_400_000 : null,
     };
     if (existing) await tx.update(entries).set(data).where(eq(entries.id,id));
     else await tx.insert(entries).values({id,kind:input.kind,createdAt:now,...data});
@@ -159,16 +165,16 @@ export async function saveEntry(id: string, input: EntryInput, requireExisting =
   });
 }
 
-export async function deleteEntry(id: string, kind: Kind) {
+async function deleteEntryInternal(id: string, kind: Kind) {
   await db().delete(entries).where(and(eq(entries.id,id),eq(entries.kind,kind)));
 }
 
-export async function getProfile() {
+async function getProfileInternal() {
   const [row] = await db().select().from(settings).where(eq(settings.key,"profile"));
   return row?.value ?? defaultProfile;
 }
 
-export async function saveProfile(value: Profile) {
+async function saveProfileInternal(value: Profile) {
   const updatedAt = Date.now();
   await db().transaction(async (tx) => {
     for (const slot of ["portrait","outdoors","resume"] as const) {
@@ -187,20 +193,20 @@ export async function saveProfile(value: Profile) {
   });
 }
 
-export async function listAssets(query = "", limit = 100, offset = 0) {
+async function listAssetsInternal(query = "", limit = 100, offset = 0) {
   return db().select().from(assets).where(query ? sql`instr(lower(${assets.filename}), ${searchText(query)}) > 0` : undefined)
     .orderBy(desc(assets.createdAt),asc(assets.id)).limit(limit).offset(offset);
 }
 
-export async function findAsset(id: string) {
+async function findAssetInternal(id: string) {
   const [asset] = await db().select().from(assets).where(eq(assets.id,id));
   return asset;
 }
 
-export async function findPublicAsset(id: string) {
+async function findPublicAssetInternal(id: string) {
   const linked = db().select({id:entryAssets.assetId}).from(entryAssets)
     .innerJoin(entries,eq(entries.id,entryAssets.entryId))
-    .where(and(eq(entryAssets.assetId,assets.id),publicEntry,
+    .where(and(eq(entryAssets.assetId,assets.id),publicEntry(),
       exists(db().select({id:translations.entryId}).from(translations)
         .where(and(eq(translations.entryId,entries.id),publicTranslation)))));
   const profile = db().select({id:profileAssets.assetId}).from(profileAssets).where(eq(profileAssets.assetId,assets.id));
@@ -209,15 +215,59 @@ export async function findPublicAsset(id: string) {
   return asset;
 }
 
-export async function addAsset(value: Asset) {
+async function addAssetInternal(value: Asset) {
   await db().insert(assets).values(value);
 }
 
-export async function updateAsset(id: string, altEn: string, altFa: string) {
+async function updateAssetInternal(id: string, altEn: string, altFa: string) {
   await db().update(assets).set({altEn,altFa}).where(eq(assets.id,id));
 }
 
-export async function detachAsset(id: string) {
+async function detachAssetInternal(id: string) {
   const [asset] = await db().delete(assets).where(eq(assets.id,id)).returning();
   return asset;
 }
+
+export const listPublic = databaseOperation(false,listPublicInternal);
+export const findPublic = databaseOperation(false,findPublicInternal);
+export const publishedRoutes = databaseOperation(false,publishedRoutesInternal);
+export const entryLocalizedSlugs = databaseOperation(false,entryLocalizedSlugsInternal);
+export const listTerms = databaseOperation(false,listTermsInternal);
+export const listPublicTerms = databaseOperation(false,listPublicTermsInternal);
+export const saveTerm = databaseOperation(true,saveTermInternal);
+export const deleteTerm = databaseOperation(true,deleteTermInternal);
+export const listAdmin = databaseOperation(false,listAdminInternal);
+export const albumChoices = databaseOperation(false,albumChoicesInternal);
+export const getAdminEntry = databaseOperation(false,getAdminEntryInternal);
+export const saveEntry = databaseOperation(true,saveEntryInternal);
+export const deleteEntry = databaseOperation(true,deleteEntryInternal);
+export const getProfile = databaseOperation(false,getProfileInternal);
+export const saveProfile = databaseOperation(true,saveProfileInternal);
+export const listAssets = databaseOperation(false,listAssetsInternal);
+export const findAsset = databaseOperation(false,findAssetInternal);
+export const findPublicAsset = databaseOperation(false,findPublicAssetInternal);
+export const addAsset = databaseOperation(true,addAssetInternal);
+export const updateAsset = databaseOperation(true,updateAssetInternal);
+export const detachAsset = databaseOperation(true,detachAssetInternal);
+
+export const getOwnerCredential = databaseOperation(false,async () => {
+  const [credential] = await db().select().from(ownerCredentials).where(eq(ownerCredentials.id,1));
+  return credential;
+});
+
+export const initializeOwnerCredential = databaseOperation(true,async (passwordHash:string) => {
+  const [created] = await db().insert(ownerCredentials).values({id:1,passwordHash})
+    .onConflictDoNothing().returning({id:ownerCredentials.id});
+  return Boolean(created);
+});
+
+export const recordOwnerAttempt = databaseOperation(true,async (valid:boolean,now:number) => {
+  return db().transaction(async (tx) => {
+    const [credential] = await tx.select().from(ownerCredentials).where(eq(ownerCredentials.id,1));
+    if (!credential || credential.lockedUntil > now) return false;
+    const failures = valid ? 0 : (credential.lockedUntil ? 0 : credential.failures)+1;
+    await tx.update(ownerCredentials).set({failures,lockedUntil:failures >= 5 ? now+900_000 : 0})
+      .where(eq(ownerCredentials.id,1));
+    return valid;
+  });
+});

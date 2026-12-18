@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -5,7 +6,7 @@ import { join } from "node:path";
 
 const directory = mkdtempSync(join(tmpdir(),"mh-e2e-"));
 const e2eSecret = "isolated-playwright-only-0123456789-0123456789";
-const e2eOwner = "182164064";
+const e2eOwner = "owner@example.test";
 const port = 3100;
 export default defineConfig({
   testDir:"./tests/e2e",fullyParallel:false,workers:1,timeout:90_000,
@@ -15,7 +16,7 @@ export default defineConfig({
     command:"pnpm db:migrate && pnpm db:seed && pnpm --filter @mh/web dev --hostname 127.0.0.1 --port "+port,
     url:"http://localhost:"+port+"/fa",reuseExistingServer:false,timeout:120_000,
     env:{MH_E2E:"1",DATABASE_URL:"file:"+join(directory,"test.sqlite"),LOCAL_MEDIA_DIR:join(directory,"media"),
-      AUTH_SECRET:e2eSecret,ADMIN_GITHUB_ID:e2eOwner,AUTH_GITHUB_ID:"isolated-client",AUTH_GITHUB_SECRET:"isolated-secret",
+      AUTH_SECRET:e2eSecret,ADMIN_EMAIL:e2eOwner,ADMIN_SETUP_TOKEN_SHA256:createHash("sha256").update("isolated-playwright-activation-code").digest("hex"),
       NEXT_PUBLIC_SITE_URL:"http://localhost:"+port,AUTH_URL:"http://localhost:"+port,TURSO_DATABASE_URL:"",BLOB_READ_WRITE_TOKEN:""},
   },
 });

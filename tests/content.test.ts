@@ -6,7 +6,7 @@ import { dateLabel, entrySchema, searchText, type EntryInput } from "../packages
 import {
   addAsset,deleteEntry,detachAsset,findPublic,findPublicAsset,getAdminEntry,listPublic,publishedRoutes,saveEntry,saveProfile,
 } from "../packages/database/index";
-import { ownerMatches } from "../packages/auth/owner";
+import { makePasswordHash, ownerMatches, passwordMatches, setupCodeMatches } from "../packages/auth/owner";
 import { migrateDatabase } from "../packages/database/migrate";
 import { defaultProfile } from "../packages/core/index";
 import { prepareUpload, removeAsset, readAsset, writeAsset } from "../packages/storage/index";
@@ -34,12 +34,12 @@ beforeAll(async () => {
 afterAll(async () => {vi.unstubAllEnvs();await rm(directory,{force:true,recursive:true});});
 
 describe("localized content and ownership", () => {
-  it("uses equivalent Persian text forms, Persian dates, and immutable numeric identity", () => {
+  it("uses equivalent Persian text forms, Persian dates, and the configured owner email", () => {
     expect(searchText("يادگيري كد")).toBe("یادگیری کد");
     expect(dateLabel(Date.UTC(2026,0,22),"fa")).toContain("۱۴۰۴");
     expect(dateLabel(Date.UTC(2026,0,22),"en")).toContain("2026");
-    expect(ownerMatches(182164064,"182164064")).toBe(true);
-    expect(ownerMatches("mhm1381s","182164064")).toBe(false);
+    expect(ownerMatches("OWNER@example.test","owner@example.test")).toBe(true);
+    expect(ownerMatches("other@example.test","owner@example.test")).toBe(false);
     expect(ownerMatches(undefined,undefined)).toBe(false);
   });
 
@@ -87,4 +87,36 @@ describe("localized content and ownership", () => {
     await expect(prepareUpload(new File(["fake"],"evil.html",{type:"text/html"}))).rejects.toThrow();
     await expect(prepareUpload(new File([new Uint8Array([0xff])],"evil.txt",{type:"text/plain"}))).rejects.toThrow();
   });
+});
+
+
+it("rejects incorrect setup codes and compares salted owner passwords",async () => {
+  const {createHash} = await import("node:crypto");
+  const code = "isolated-unit-activation-code";
+  const digest = createHash("sha256").update(code).digest("hex");
+  expect(setupCodeMatches(code,digest)).toBe(true);
+  expect(setupCodeMatches("wrong",digest)).toBe(false);
+  const hash = await makePasswordHash("a local test password");
+  expect(hash).not.toContain("a local test password");
+  expect(await passwordMatches("a local test password",hash)).toBe(true);
+  expect(await passwordMatches("another local test password",hash)).toBe(false);
+});
+
+it("removes expired stories from the public strip and direct links without deleting the entry",async () => {
+  const id = "46f0bd00-4b6d-4969-95e3-7beeda763bff";
+  const now = new Date("2026-12-17T10:00:00Z");
+  vi.useFakeTimers({toFake:["Date"]});
+  vi.setSystemTime(now);
+  try {
+    await saveEntry(id,{kind:"journal",status:"published",visibility:"public",featured:false,story:true,
+      category:null,tags:[],media:[],album:null,repository:"",demo:"",projectStatus:"",
+      en:{title:"A temporary update",slug:"a-temporary-update",summary:"",body:"Today."}});
+    expect((await listPublic("journal","en",{stories:true})).items).toHaveLength(1);
+    expect((await listPublic("journal","en")).items).toHaveLength(0);
+    expect(await findPublic("journal","en","a-temporary-update")).toBeTruthy();
+    vi.setSystemTime(new Date(now.getTime()+86_400_000));
+    expect((await listPublic("journal","en",{stories:true})).items).toHaveLength(0);
+    expect(await findPublic("journal","en","a-temporary-update")).toBeUndefined();
+    expect(await getAdminEntry(id)).toBeTruthy();
+  } finally {vi.useRealTimers();await deleteEntry(id,"journal");}
 });

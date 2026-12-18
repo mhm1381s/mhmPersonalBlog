@@ -9,7 +9,7 @@ import { requireOwner } from "@/features/admin/access";
 import { EntryEditor } from "@/features/admin/editors";
 import { localePath } from "@/lib/site";
 
-export default async function AdminEntry({params}:{params:Promise<{area:string;id:string;locale:string}>}) {
+export default async function AdminEntry({params,searchParams}:{params:Promise<{area:string;id:string;locale:string}>;searchParams:Promise<{story?:string}>}) {
   const {locale,area,id} = await params;
   if (!isLocale(locale) || !isKind(area) || (id !== "new" && !z.uuid().safeParse(id).success)) notFound();
   await requireOwner(locale);
@@ -26,6 +26,6 @@ export default async function AdminEntry({params}:{params:Promise<{area:string;i
     <header className="admin-heading section-head"><h1>{t[id === "new" ? "create" : "editing"]}</h1>
       {entry && <Link className="button secondary" href={base+"/"+id+"/preview"}><Eye size={17}/>{t.openPreview}</Link>}
     </header>
-    <EntryEditor {...{entry,terms,media,albums,locale}} kind={area}/>
+    <EntryEditor {...{entry,terms,media,albums,locale}} kind={area} story={(await searchParams).story === "1"}/>
   </>;
 }

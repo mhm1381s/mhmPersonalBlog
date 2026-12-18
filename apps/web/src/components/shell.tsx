@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Rss } from "lucide-react";
+import { LockKeyhole, Rss } from "lucide-react";
 import { type Locale } from "@mh/core";
 import { messages } from "@mh/i18n";
 import { localePath, profile } from "@/lib/site";
@@ -28,6 +28,7 @@ export async function SiteShell({locale,section,alternate,children}:{
         <div className="header-controls">
           <Language href={localePath(other,alternate ?? (section === "home" ? "" : section))}/>
           <ThemeControl/><MobileMenu links={links}/>
+          <Link className="icon-button studio-enter" href={localePath(locale,"admin")} aria-label={t.dashboard} title={t.dashboard}><LockKeyhole size={17}/></Link>
         </div>
       </div>
     </header>
@@ -38,6 +39,7 @@ export async function SiteShell({locale,section,alternate,children}:{
         <div className="footer-links">
           {p.links.map(({label,url},i) => <a key={url+i} href={url} rel="noreferrer">{label}</a>)}
           <Link href={localePath(locale,"contact")}>{t.contact}</Link>
+          <Link className="studio-enter" href={localePath(locale,"admin")}><LockKeyhole size={15}/>{t.dashboard}</Link>
           <a href={"/rss/" + locale} aria-label={t.rss} title={t.rss}><Rss size={17}/></a>
         </div>
       </div>

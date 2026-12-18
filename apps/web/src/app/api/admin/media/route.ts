@@ -54,17 +54,20 @@ export async function POST(request: Request) {
     }).formData();
     const file = form.get("file");
     if (!(file instanceof File)) return json({error:"file"},400);
+    const altEn = String(form.get("altEn") ?? "").trim();
+    const altFa = String(form.get("altFa") ?? "").trim();
+    if (altEn.length > 280 || altFa.length > 280) return json({error:"file"},400);
     const upload = await prepareUpload(file);
     const {data,key,filename,mime,width,height} = upload;
     const id = randomUUID();
     await writeUpload(upload);
     try {
-      await addAsset({id,key,filename,mime,width,height,size:data.byteLength,createdAt:Date.now(),altEn:"",altFa:""});
+      await addAsset({id,key,filename,mime,width,height,size:data.byteLength,createdAt:Date.now(),altEn,altFa});
     } catch (error) {
       await removeUpload(key,width).catch(() => undefined);
       throw error;
     }
-    return json({id},201);
+    return json({id,filename,mime},201);
   } catch (error) {
     if (error instanceof UploadError || error instanceof TypeError) return json({error:"file"},400);
     return json({error:"server"},500);

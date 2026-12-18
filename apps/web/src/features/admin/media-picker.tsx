@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Upload } from "./upload";
 
 export type MediaOption = {id:string;filename:string;mime:string};
 
@@ -82,6 +83,15 @@ export function MediaPicker({name="media",label,initial,accept,max=24}:{
         <button className="button secondary" type="button" disabled={page===1 || busy} onClick={() => setPage(page-1)}>{t("previous")}</button>
         <button className="button secondary" type="button" disabled={!hasMore || busy} onClick={() => setPage(page+1)}>{t("next")}</button>
       </div>}
+      {(max === 1 || items.length < max) && <details className="picker-upload">
+        <summary>{t("upload")}</summary>
+        <Upload max={4_000_000} accept={accept === "image/" ? "image/jpeg,image/png,image/webp" : accept}
+          onUploaded={(item) => {
+            if (accept && !item.mime.startsWith(accept)) return;
+            change(max === 1 ? [item] : [...items,item].slice(0,max));
+            dialog.current?.close();
+          }}/>
+      </details>}
       <button className="button primary" type="button" onClick={() => dialog.current?.close()}>{t("close")}</button>
     </dialog>
   </div>;
