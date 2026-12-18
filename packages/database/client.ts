@@ -61,7 +61,8 @@ export function db() {
 
 let loading:Promise<Awaited<ReturnType<typeof loadBlob>>|null>|undefined;
 async function loadBlob() {
-  const result = await get(blobKey,{access:"private",useCache:false});
+  // Blob's compressed responses can carry a weak ETag, which cannot be used for If-Match.
+  const result = await get(blobKey,{access:"private",useCache:false,headers:{"accept-encoding":"identity"}});
   if (!result || result.statusCode !== 200) return null;
   return {etag:result.blob.etag,bytes:new Uint8Array(await new Response(result.stream).arrayBuffer())};
 }
@@ -83,6 +84,9 @@ export function databaseOperation<Args extends unknown[],Result>(write:boolean, 
     if (!blobDatabase() || scoped.getStore()) return fn(...args);
     for (let attempt=0;attempt<(write ? 3 : 1);attempt++) {
       const current = await snapshot();
+      if (write && current && !/^"[^"]+"$/.test(current.etag)) {
+        throw new Error("The studio snapshot did not include a strong ETag");
+      }
       const directory = mkdtempSync("/tmp/mh-studio-");
       const file = join(directory,"site.sqlite");
       let copy:Connection|undefined;

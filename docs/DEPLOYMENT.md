@@ -10,7 +10,7 @@ For the first activation, generate a unique random code and put its SHA-256 dige
 
 ## Durable storage
 
-- The live site can keep its small SQLite corpus in a **private Vercel Blob** store. Connect the store as BLOB_READ_WRITE_TOKEN and enable MH_BLOB_DATABASE=1. The private SQLite object is initialized from the published build snapshot. Requests use temporary copies, and writes use an ETag precondition to avoid losing edits made by another instance. The database and media are persisted outside Vercel's execution filesystem.
+- The live site can keep its small SQLite corpus in a **private Vercel Blob** store. Connect the store as BLOB_READ_WRITE_TOKEN and enable MH_BLOB_DATABASE=1. The private SQLite object is initialized from the published build snapshot. Requests read uncompressed snapshots to obtain the strong ETag required for conditional writes, which prevent one instance from overwriting edits made by another. The database and media are persisted outside Vercel's execution filesystem.
 - For a larger site, use TURSO_DATABASE_URL and TURSO_AUTH_TOKEN with a separate private Blob store for media. Migrate and explicitly import the published corpus into the target database before switching. Never switch production to an empty database.
 - For local use, copy .env.example to apps/web/.env.local, run pnpm db:migrate && pnpm db:seed and activate against a local SQLite database. Use a distinct test code and Auth.js secret locally.
 - Production server uploads accept up to 4,000,000 bytes per file. A book or article with a larger file can use the external publication URL field. Public presentation images and the initial SQLite snapshot are packaged from versioned editorial assets.
