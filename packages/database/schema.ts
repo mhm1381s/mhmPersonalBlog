@@ -53,4 +53,9 @@ export const profileAssets = sqliteTable("profile_assets", {
 export const ownerCredentials = sqliteTable("owner_credentials",{
   id:integer().primaryKey(),passwordHash:text("password_hash").notNull(),
   failures:integer().notNull().default(0),lockedUntil:integer("locked_until").notNull().default(0),
+  sessionVersion:integer("session_version").notNull().default(0),
+});
+
+export const ownerRecoveryTokens = sqliteTable("owner_recovery_tokens",{
+  digest:text().primaryKey(),usedAt:integer("used_at").notNull(),
 });

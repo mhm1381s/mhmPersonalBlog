@@ -2,7 +2,7 @@ import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, or, sql } f
 import { defaultProfile, locales, searchText, type EntryInput, type Kind, type Locale, type Profile } from "@mh/core";
 import { databaseOperation, db } from "./client.ts";
 export { hasWritableDatabase } from "./client.ts";
-import { assets, entries, entryAssets, entryTerms, ownerCredentials, profileAssets, settings, terms, translations } from "./schema.ts";
+import { assets, entries, entryAssets, entryTerms, ownerCredentials, ownerRecoveryTokens, profileAssets, settings, terms, translations } from "./schema.ts";
 
 export type Asset = typeof assets.$inferSelect;
 export type Term = typeof terms.$inferSelect;
@@ -261,13 +261,29 @@ export const initializeOwnerCredential = databaseOperation(true,async (passwordH
   return Boolean(created);
 });
 
-export const recordOwnerAttempt = databaseOperation(true,async (valid:boolean,now:number) => {
+export const recordOwnerAttempt = databaseOperation(true,async (valid:boolean,now:number,expectedHash:string) => {
   return db().transaction(async (tx) => {
     const [credential] = await tx.select().from(ownerCredentials).where(eq(ownerCredentials.id,1));
-    if (!credential || credential.lockedUntil > now) return false;
+    if (!credential || credential.passwordHash !== expectedHash || credential.lockedUntil > now) return false;
     const failures = valid ? 0 : (credential.lockedUntil ? 0 : credential.failures)+1;
     await tx.update(ownerCredentials).set({failures,lockedUntil:failures >= 5 ? now+900_000 : 0})
       .where(eq(ownerCredentials.id,1));
     return valid;
+  });
+});
+
+/** Atomically consume the recovery code and replace only the owner's credential. */
+export const resetOwnerCredential = databaseOperation(true,async (passwordHash:string,digest:string,expiresAt:number) => {
+  return db().transaction(async (tx) => {
+    const now = Date.now();
+    if (!Number.isFinite(expiresAt) || expiresAt <= now || expiresAt > now+86_400_000) return false;
+    const [credential] = await tx.select({id:ownerCredentials.id}).from(ownerCredentials).where(eq(ownerCredentials.id,1));
+    if (!credential) return false;
+    const [used] = await tx.insert(ownerRecoveryTokens).values({digest,usedAt:now})
+      .onConflictDoNothing().returning({digest:ownerRecoveryTokens.digest});
+    if (!used) return false;
+    await tx.update(ownerCredentials).set({passwordHash,failures:0,lockedUntil:0,
+      sessionVersion:sql`${ownerCredentials.sessionVersion} + 1`}).where(eq(ownerCredentials.id,1));
+    return true;
   });
 });
