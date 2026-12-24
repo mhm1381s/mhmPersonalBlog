@@ -8,13 +8,13 @@ import { SiteShell } from "@/components/shell";
 import { localePath } from "@/lib/site";
 
 export default async function SignIn({params,searchParams}:{
-  params:Promise<{locale:string}>;searchParams:Promise<{error?:string;setup?:string}>;
+  params:Promise<{locale:string}>;searchParams:Promise<{error?:string;setup?:string;recovered?:string}>;
 }) {
   const {locale} = await params;
   if (!isLocale(locale)) notFound();
   if (await ownerSession()) redirect(localePath(locale,"admin"));
   const t = messages[locale];
-  const {error,setup} = await searchParams;
+  const {error,setup,recovered} = await searchParams;
   const returnPath = localePath(locale,"admin");
   const loginPath = returnPath+"/sign-in";
   const initializing = await needsOwnerSetup();
@@ -45,6 +45,7 @@ export default async function SignIn({params,searchParams}:{
       <p>{!authConfigured() ? t.authUnavailable : initializing ? t.setupBody : t.signinBody}</p>
       {error && <p role="alert" className="failure">{t.accessDenied}</p>}
       {setup === "ok" && <p role="status">{t.setupDone}</p>}
+      {recovered === "ok" && <p role="status">{t.recoveryDone}</p>}
       {authConfigured() && (initializing ?
         <form className="owner-form" action={initialize}>
           <label>{t.ownerEmail}<input name="email" type="email" autoComplete="username" required maxLength={254} dir="ltr"/></label>
@@ -57,6 +58,7 @@ export default async function SignIn({params,searchParams}:{
           <label>{t.ownerPassword}<input name="password" type="password" autoComplete="current-password" required maxLength={128} dir="ltr"/></label>
           <button className="button primary"><LogIn size={18}/>{t.ownerLogin}</button>
         </form>)}
+      {!initializing && <Link href={returnPath+"/forgot-password"}>{t.forgotPassword}</Link>}
       <Link href={localePath(locale)}>{t.backHome}</Link>
     </section>
   </SiteShell>;

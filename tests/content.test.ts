@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { beforeAll, afterAll, describe, expect, it, vi } from "vitest";
 import { dateLabel, entrySchema, searchText, type EntryInput } from "../packages/core/index";
 import {
-  addAsset,deleteEntry,detachAsset,findPublic,findPublicAsset,getAdminEntry,listPublic,publishedRoutes,saveEntry,saveProfile,
+  addAsset,deleteEntry,detachAsset,findPublic,findPublicAsset,getAdminEntry,listPublic,publishedRoutes,saveEntry,saveProfile,initializeOwnerCredential,getOwnerCredential,resetOwnerCredential,recordOwnerAttempt,
 } from "../packages/database/index";
-import { makePasswordHash, ownerMatches, passwordMatches, setupCodeMatches } from "../packages/auth/owner";
+import { makePasswordHash, ownerMatches, passwordMatches, setupCodeMatches, recoveryDigest, recoveryCodeMatches } from "../packages/auth/owner";
 import { migrateDatabase } from "../packages/database/migrate";
 import { defaultProfile } from "../packages/core/index";
 import { prepareUpload, removeAsset, readAsset, writeAsset } from "../packages/storage/index";
@@ -119,4 +119,29 @@ it("removes expired stories from the public strip and direct links without delet
     expect(await findPublic("journal","en","a-temporary-update")).toBeUndefined();
     expect(await getAdminEntry(id)).toBeTruthy();
   } finally {vi.useRealTimers();await deleteEntry(id,"journal");}
+});
+
+it("allows one recovery, rejects expiry and replay, and revokes the old credential",async () => {
+  const {createHash} = await import("node:crypto");
+  const code = "ab".repeat(32);
+  const digest = createHash("sha256").update(code).digest("hex");
+  const expires = Date.now()+60_000;
+  const old = await makePasswordHash("old test password only");
+  const fresh = await makePasswordHash("new test password only");
+  expect(recoveryDigest(digest,new Date(expires).toISOString())).toBe(digest);
+  expect(recoveryDigest(digest,new Date(Date.now()-1000).toISOString())).toBeUndefined();
+  expect(recoveryDigest(digest,new Date(Date.now()+172_800_000).toISOString())).toBeUndefined();
+  expect(recoveryCodeMatches("wrong",digest)).toBe(false);
+  expect(recoveryCodeMatches(code,digest)).toBe(true);
+  expect(await resetOwnerCredential(fresh,digest,expires)).toBe(false);
+  expect(await initializeOwnerCredential(old)).toBe(true);
+  for (let i=0;i<5;i++) await recordOwnerAttempt(false,Date.now(),old);
+  expect((await getOwnerCredential())?.lockedUntil).toBeGreaterThan(Date.now());
+  expect(await resetOwnerCredential(fresh,digest,Date.now()-1)).toBe(false);
+  expect(await resetOwnerCredential(fresh,digest,expires)).toBe(true);
+  expect(await resetOwnerCredential(old,digest,expires)).toBe(false);
+  expect(await recordOwnerAttempt(true,Date.now(),old)).toBe(false);
+  expect(await getOwnerCredential()).toMatchObject({passwordHash:fresh,sessionVersion:1,failures:0,lockedUntil:0});
+  expect(await passwordMatches("old test password only",fresh)).toBe(false);
+  expect(await passwordMatches("new test password only",fresh)).toBe(true);
 });

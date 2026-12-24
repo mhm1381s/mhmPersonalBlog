@@ -228,3 +228,39 @@ test("activates the single owner, signs in with a password and publishes a story
     await expect(visitor.getByRole("heading",{level:1})).toHaveText("An evening in the studio");
   } finally {await visitor.close();}
 });
+
+test("recovers the owner password and revokes old sessions and reset codes",async ({page,browser}) => {
+  const oldSession = await browser.newContext({baseURL:"http://localhost:3100"});
+  try {
+    await setSession(oldSession,ownerId);
+    await page.goto("/en/admin/sign-in");
+    await page.getByRole("link",{name:"Forgot password?"}).click();
+    await expect(page).toHaveURL(/forgot-password$/);
+    const fresh = "isolated-studio-recovered-password";
+    async function submit(code:string) {
+      await page.getByLabel("Email",{exact:true}).fill(ownerId);
+      await page.getByLabel("One-time recovery code").fill(code);
+      await page.getByLabel("New password",{exact:true}).fill(fresh);
+      await page.getByLabel("Confirm password").fill(fresh);
+      await page.getByRole("button",{name:"Reset password"}).click();
+    }
+    await submit("cd".repeat(32));
+    await expect(page.getByRole("alert")).toBeVisible();
+    await submit("ab".repeat(32));
+    await expect(page.getByRole("status")).toContainText("Password changed");
+    const stale = await oldSession.newPage();
+    await stale.goto("/en/admin");
+    await expect(stale).toHaveURL(/sign-in$/);
+    await page.getByLabel("Email",{exact:true}).fill(ownerId);
+    await page.getByLabel("Password",{exact:true}).fill("isolated-studio-test-password");
+    await page.getByRole("button",{name:"Sign in",exact:true}).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await page.getByLabel("Email",{exact:true}).fill(ownerId);
+    await page.getByLabel("Password",{exact:true}).fill(fresh);
+    await page.getByRole("button",{name:"Sign in",exact:true}).click();
+    await expect(page).toHaveURL(/\/en\/admin$/);
+    await page.goto("/en/admin/forgot-password");
+    await submit("ab".repeat(32));
+    await expect(page.getByRole("alert")).toBeVisible();
+  } finally {await oldSession.close();}
+});

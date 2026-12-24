@@ -31,3 +31,15 @@ export async function passwordMatches(password:string,stored:string) {
   const key = await derive(password,salt,64) as Buffer;
   return timingSafeEqual(key,Buffer.from(expected,"hex"));
 }
+
+/** A recovery secret is 32 random bytes encoded as hex, usable for at most 24 hours. */
+export function recoveryDigest(expected:string|undefined,expires:string|undefined,now=Date.now()) {
+  const expiry = Date.parse(expires ?? "");
+  if (!expected || !/^[a-f0-9]{64}$/i.test(expected) || !Number.isFinite(expiry) ||
+      expiry <= now || expiry > now+86_400_000) return undefined;
+  return expected.toLowerCase();
+}
+
+export function recoveryCodeMatches(code:string,expected:string|undefined) {
+  return /^[a-f0-9]{64}$/i.test(code.trim()) && setupCodeMatches(code,expected);
+}

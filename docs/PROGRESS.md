@@ -15,3 +15,7 @@ An isolated Lighthouse 13.9 mobile simulation on the compiled Persian homepage s
 ## Phase 2
 
 The homepage now foregrounds a bilingual personal journal, interests and social accounts. Seeded editorial copy draws on the owner's stated interests, with no attributed personal events. The gallery has two labelled AI illustrations and the library has three original worksheet templates in FA and EN. The editable profile links use the handle provided by the owner. The release includes a public-content-only snapshot mode for Vercel pending live database configuration.
+
+## Owner recovery
+
+Added bilingual owner password recovery using an expiring, single-use operator-issued secret, atomic credential replacement and session version invalidation. The existing content and media storage remain unchanged. Recovery requires explicitly configured Production variables; no email service or public reset bypass is introduced.
