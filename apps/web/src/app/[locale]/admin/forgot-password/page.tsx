@@ -3,10 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import { recoverOwner, recoveryConfigured } from "@mh/auth";
 import { isLocale } from "@mh/core";
 import { messages } from "@mh/i18n";
+import { z } from "zod";
 import { SiteShell } from "@/components/shell";
 import { localePath } from "@/lib/site";
 
 export const metadata = {robots:{index:false,follow:false}};
+const recoveryForm = z.object({email:z.string().email().max(254),code:z.string().trim().regex(/^[a-f0-9]{64}$/i),password:z.string().min(14).max(128),confirm:z.string().min(14).max(128)});
 
 export default async function ForgotPassword({params,searchParams}:{
   params:Promise<{locale:string}>;searchParams:Promise<{error?:string}>;
@@ -20,10 +22,8 @@ export default async function ForgotPassword({params,searchParams}:{
 
   async function recover(form:FormData) {
     "use server";
-    const email = String(form.get("email")??"");
-    const code = String(form.get("code")??"");
-    const password = String(form.get("password")??"");
-    if (password !== form.get("confirm") || !await recoverOwner(email,password,code))
+    const result = recoveryForm.safeParse({email:form.get("email"),code:form.get("code"),password:form.get("password"),confirm:form.get("confirm")});
+    if (!result.success || result.data.password !== result.data.confirm || !await recoverOwner(result.data.email,result.data.password,result.data.code))
       redirect(recoveryPath+"?error=1");
     redirect(loginPath+"?recovered=ok");
   }
