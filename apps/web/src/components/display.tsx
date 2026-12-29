@@ -25,18 +25,20 @@ export function EntryCard({item,locale,index=0,heading:Heading="h3"}:{item:Publi
   const body = item.text.body.trim();
   const summary = item.text.summary || (item.kind === "journal" ? body.slice(0,260) + (body.length > 260 ? "…" : "") : "");
   return <article className={"item-card " + item.kind + "-card"}>
-    {cover ? <div className="card-cover"><Photo asset={cover} locale={locale} sizes="(max-width: 640px) 100vw, 350px"/></div>
+    {cover ? <div className="card-cover"><Photo asset={cover} locale={locale} sizes="(max-width: 640px) 100vw, 640px"/></div>
       : item.kind === "projects" ? <div className={"project-mark project-mark-" + index % projectIcons.length}><Icon size={22} strokeWidth={1.6}/></div> : null}
     <div className="item-body">
       {item.kind !== "projects" && item.publishedAt && <time dateTime={new Date(item.publishedAt).toISOString()}>{dateLabel(item.publishedAt,locale)}</time>}
       <Heading><Link className="card-link" href={localePath(locale,entryPath(item.kind,item.text.slug))}>{title}</Link></Heading>
       {summary && <p>{summary}</p>}
       <div className="item-meta">
+        {item.kind === "articles" && body && <span>{new Intl.NumberFormat(locale).format(Math.ceil(body.split(/\s+/).length/200))} {t.readTime}</span>}
         {item.projectStatus && <span>{item.projectStatus}</span>}
         {file && item.kind === "library" && <span>{file.mime === "application/pdf" ? "PDF" : file.filename.split(".").pop()?.toUpperCase()} · {bytesLabel(file.size,locale)}</span>}
         {item.terms.slice(0,4).map((term) => <span className="tag" key={term.id}>{term.labels[locale] || term.labels.en || term.labels.fa}</span>)}
         {item.kind === "library" && !file && <span>{t.open}</span>}
       </div>
+      {item.kind === "articles" && <span className="read-link">{t.readArticle} <span aria-hidden="true">{locale==="fa"?"←":"→"}</span></span>}
     </div>
   </article>;
 }

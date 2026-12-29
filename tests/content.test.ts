@@ -145,3 +145,19 @@ it("allows one recovery, rejects expiry and replay, and revokes the old credenti
   expect(await passwordMatches("old test password only",fresh)).toBe(false);
   expect(await passwordMatches("new test password only",fresh)).toBe(true);
 });
+
+it("keeps a featured archive behind newer public translations and paginates search",async()=>{
+  const ids = Array.from({length:5},()=>crypto.randomUUID());
+  try {
+    for(const [i,id] of ids.entries()){
+      await saveEntry(id,{...input,featured:i===0,status:i===3?"draft":"published",visibility:i===4?"private":"public",
+        en:{title:"Temporal fixture "+i,slug:"temporal-"+i,summary:"",body:"Chronology example",visible:true},fa:undefined});
+      await new Promise(resolve=>setTimeout(resolve,5));
+    }
+    const options={chronological:true,limit:2,query:"Temporal fixture"};
+    const page=await listPublic("articles","en",options);
+    expect(page.items.map(row=>row.id)).toEqual([ids[2],ids[1]]);
+    expect(page.hasMore).toBe(true);
+    expect((await listPublic("articles","en",{...options,page:2})).items.map(row=>row.id)).toEqual([ids[0]]);
+  } finally {for(const id of ids)await deleteEntry(id,"articles")}
+});

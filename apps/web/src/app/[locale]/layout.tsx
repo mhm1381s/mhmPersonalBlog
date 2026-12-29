@@ -9,6 +9,7 @@ import { siteUrl } from "@/lib/site";
 import "@fontsource-variable/vazirmatn";
 import "@/styles/globals.css";
 import "@/styles/studio.css";
+import "@/styles/public.css";
 
 export const metadata: Metadata = {
   metadataBase:new URL(siteUrl()), title:{default:"MHMirzakhani",template:"%s · MHMirzakhani"},

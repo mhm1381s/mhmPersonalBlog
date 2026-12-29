@@ -62,7 +62,7 @@ async function Collection({locale,kind,search}:{locale:Locale;kind:Kind;search:A
   const page = Math.max(1,Math.min(1000,Math.floor(Number(stringValue(search.page))) || 1));
   const hasFilters = kind !== "gallery";
   const [{items,hasMore},terms,p] = await Promise.all([
-    listPublic(kind,locale,{query,term,page,rootsOnly:kind === "gallery"}),
+    listPublic(kind,locale,{query,term,page,chronological:kind === "articles",rootsOnly:kind === "gallery"}),
     hasFilters ? listPublicTerms(kind,locale) : [],
     kind === "gallery" && page === 1 ? profile() : undefined,
   ]);

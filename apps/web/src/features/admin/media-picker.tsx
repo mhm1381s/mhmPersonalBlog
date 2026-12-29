@@ -4,10 +4,10 @@ import { ArrowDown, ArrowUp, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Upload } from "./upload";
 
-export type MediaOption = {id:string;filename:string;mime:string};
+export type MediaOption = {id:string;filename:string;mime:string;altFa?:string;altEn?:string;width?:number|null;height?:number|null};
 
-export function MediaPicker({name="media",label,initial,accept,max=24}:{
-  name?:string;label:string;initial:MediaOption[];accept?:"image/"|"application/pdf";max?:number;
+export function MediaPicker({name="media",label,initial,onSelection,accept,max=24}:{
+  name?:string;label:string;initial:MediaOption[];onSelection?:(data:MediaOption[])=>void;accept?:"image/"|"application/pdf";max?:number;
 }) {
   const t = useTranslations();
   const [items,setItems] = useState<MediaOption[]>(initial);
@@ -42,7 +42,7 @@ export function MediaPicker({name="media",label,initial,accept,max=24}:{
   },[opened,search,page]);
 
   function change(next:MediaOption[]) {
-    setItems(next);
+    setItems(next);onSelection?.(next);
     opener.current?.dispatchEvent(new Event("input",{bubbles:true}));
   }
   function move(index:number,delta:number) {

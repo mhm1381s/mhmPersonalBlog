@@ -19,7 +19,7 @@ export default async function AdminEntry({params,searchParams}:{params:Promise<{
   ]);
   if (id !== "new" && (!entry || entry.kind !== area)) notFound();
   const media = (await Promise.all((entry?.media ?? []).map(findAsset))).flatMap((asset) =>
-    asset ? [{id:asset.id,filename:asset.filename,mime:asset.mime}] : []);
+    asset ? [{id:asset.id,filename:asset.filename,mime:asset.mime,altFa:asset.altFa,altEn:asset.altEn,width:asset.width,height:asset.height}] : []);
   const albums = (gallery ?? []).filter((item) => item.id !== id);
   const base = localePath(locale,"admin/"+area);
   return <><Link className="back-link" href={base}>{t[area]}</Link>

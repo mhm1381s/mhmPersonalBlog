@@ -20,9 +20,11 @@ export default async function Preview({params}:{params:Promise<{area:string;id:s
   return <><Link className="back-link" href={localePath(locale,"admin/"+area+"/"+id)}>{t.back}</Link>
     <header className="admin-heading"><h1>{t.privatePreview}</h1><p>{t[item.status]} · {t[item.visibility]}</p></header>
     {item.texts.map((text) => <article key={text.locale} className="form-section" lang={text.locale} dir={text.locale === "fa" ? "rtl" : "ltr"}>
-      <h2>{text.title}</h2><p>{text.summary}</p><Markdown>{text.body}</Markdown>
-      <div className="photo-grid">{files.filter((asset) => asset.mime.startsWith("image/")).map((asset) =>
-        <Photo key={asset.id} asset={asset} locale={text.locale} sizes="(max-width: 760px) 100vw, 350px"/>)}</div>
+      <h2>{text.title}</h2><p>{text.summary}</p><Markdown locale={text.locale} slides={area==="articles"?files.filter(asset=>asset.mime.startsWith("image/")).map(asset=>({
+        id:asset.id,alt:(text.locale==="fa"?asset.altFa:asset.altEn)||text.title,width:asset.width||800,height:asset.height||600
+      })):undefined}>{text.body}</Markdown>
+      {area!=="articles" && <div className="photo-grid">{files.filter((asset) => asset.mime.startsWith("image/")).map((asset) =>
+        <Photo key={asset.id} asset={asset} locale={text.locale} sizes="(max-width: 760px) 100vw, 350px"/>)}</div>}
       <Attachments media={files} locale={text.locale}/>
     </article>)}
   </>;

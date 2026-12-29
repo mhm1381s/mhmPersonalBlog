@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   const requested = Number(url.searchParams.get("page") || "1");
   const page = Number.isSafeInteger(requested) ? Math.min(1000,Math.max(1,requested)) : 1;
   const values = await listAssets(query,31,(page-1)*30);
-  return json({items:values.slice(0,30).map(({id,filename,mime}) => ({id,filename,mime})),hasMore:values.length>30});
+  return json({items:values.slice(0,30).map(({id,filename,mime,altFa,altEn,width,height}) => ({id,filename,mime,altFa,altEn,width,height})),hasMore:values.length>30});
 }
 
 export async function POST(request: Request) {
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       await removeUpload(key,width).catch(() => undefined);
       throw error;
     }
-    return json({id,filename,mime},201);
+    return json({id,filename,mime,altFa,altEn,width,height},201);
   } catch (error) {
     if (error instanceof UploadError || error instanceof TypeError) return json({error:"file"},400);
     return json({error:"server"},500);
