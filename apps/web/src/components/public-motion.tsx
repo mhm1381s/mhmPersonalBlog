@@ -42,27 +42,57 @@ export function PublicMotion() {
       { rootMargin: "0px 0px -28% 0px" },
     );
     if (hero) document.querySelectorAll(".hero,.home-section[id]").forEach((el) => spy.observe(el));
+    // Stage the initial pose before it reaches the main reading area. An edge
+    // intersection only makes a card eligible; it never starts its animation.
+    const revealTargets = document.querySelectorAll<HTMLElement>(".site-main .item-card,.home-section .section-head,.stories-list li,.topic-bar,.home-section > .empty");
+    const near = new Set<HTMLElement>();
+    let revealTimer = 0;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    function playVisible() {
+      revealTimer = 0;
+      if (document.hidden) return;
+      const height = window.innerHeight;
+      const atEnd = window.scrollY + height >= document.documentElement.scrollHeight - 4;
+      for (const el of near) {
+        if (el.classList.contains("entered")) continue;
+        const rect = el.getBoundingClientRect();
+        const visible = Math.max(0, Math.min(rect.bottom, height) - Math.max(rect.top, 0));
+        // Use the central reading band and proportional visibility for tall cards.
+        // At the document end, let accessible last-row content finish its entrance.
+        const inReadingBand = rect.top <= height * 0.72 && rect.bottom >= height * 0.13;
+        const enoughVisible = visible >= Math.min(rect.height * 0.55, height * 0.35);
+        if ((inReadingBand && enoughVisible) || (atEnd && visible >= Math.min(rect.height * 0.45, 80)) || el.matches(":focus-within")) {
+          el.classList.add("entered");
+          el.classList.remove("motion-ready");
+        }
+      }
+    }
+    function scheduleReveal() {
+      window.clearTimeout(revealTimer);
+      if (document.hidden) return;
+      // Momentum and wheel events continually postpone the start. Only after a
+      // deliberate 200 ms pause do the section-specific staggered animations run.
+      revealTimer = window.setTimeout(playVisible, reduced.matches ? 0 : 200);
+    }
     const reveal = new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add("entered");
-        reveal.unobserve(entry.target);
-        rearm.observe(entry.target);
+        const el = entry.target as HTMLElement;
+        if (entry.isIntersecting) near.add(el);
+        else {
+          near.delete(el);
+          // Rearm far beyond the viewport, not at an animated edge.
+          el.classList.remove("entered");
+          el.classList.add("motion-ready");
+        }
       }
-    }, { rootMargin: "0px 0px -3% 0px" });
-    // Rearm only after the element moves well outside the viewport.
-    // This avoids flicker while the element is actually animating.
-    const rearm = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) continue;
-        entry.target.classList.remove("entered");
-        rearm.unobserve(entry.target);
-        reveal.observe(entry.target);
-      }
-    }, { rootMargin: "160px 120px" });
-    // No initially-hidden class: content remains readable without JavaScript.
-    const revealTargets = document.querySelectorAll(".site-main .item-card,.home-section .section-head,.stories-list li,.topic-bar,.home-section > .empty");
-    revealTargets.forEach((el) => reveal.observe(el));
+      scheduleReveal();
+    }, { rootMargin: "180px 140px" });
+    // The paused first pose is a progressive enhancement: without JS or when
+    // reduced-motion is requested the content renders normally.
+    revealTargets.forEach((el) => {
+      el.classList.add("motion-ready");
+      reveal.observe(el);
+    });
 
     const headings = article?.querySelectorAll<HTMLElement>(".prose h2[id]");
     let scrollFrame = 0, pointerFrame = 0;
@@ -88,6 +118,7 @@ export function PublicMotion() {
     }
     function scheduleScroll() {
       if (!scrollFrame) scrollFrame = requestAnimationFrame(scroll);
+      scheduleReveal();
     }
     function resetInteraction() {
       if (active) {
@@ -156,7 +187,10 @@ export function PublicMotion() {
     function up() { cursor?.classList.remove("pressed"); }
     function onVisibility() {
       lights?.classList.toggle("is-hidden", document.hidden);
-      if (document.hidden) hide();
+      if (document.hidden) {
+        hide();
+        window.clearTimeout(revealTimer);
+      } else scheduleReveal();
     }
     scroll();
     onVisibility();
@@ -170,14 +204,15 @@ export function PublicMotion() {
     window.addEventListener("blur", hide);
     document.addEventListener("visibilitychange", onVisibility);
     desktop.addEventListener("change", hide);
+    reduced.addEventListener("change", scheduleReveal);
     return () => {
       hide();
       cancelAnimationFrame(scrollFrame);
       spy.disconnect();
       visibility.disconnect();
       reveal.disconnect();
-      rearm.disconnect();
-      revealTargets.forEach((el) => el.classList.remove("entered"));
+      window.clearTimeout(revealTimer);
+      revealTargets.forEach((el) => el.classList.remove("entered", "motion-ready"));
       lights?.classList.remove("is-offscreen", "is-hidden");
       window.removeEventListener("scroll", scheduleScroll);
       window.removeEventListener("resize", scheduleScroll);
@@ -189,6 +224,7 @@ export function PublicMotion() {
       window.removeEventListener("blur", hide);
       document.removeEventListener("visibilitychange", onVisibility);
       desktop.removeEventListener("change", hide);
+      reduced.removeEventListener("change", scheduleReveal);
     };
   }, [path]);
   return <div ref={cursorRef} className="motion-cursor" aria-hidden="true" />;
