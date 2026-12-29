@@ -27,3 +27,7 @@ The home feed and article archive explicitly request chronological public transl
 ## Motion and neutral color refinement
 
 The second visual pass uses a shared, genuinely neutral #0a0a0a dark canvas and neutral surfaces in both the portfolio and studio, with a cool blue accent and unchanged semantic status colors. The homepage's independent light fields now follow distinct visible paths by CSS alone, including on touch and lower-core devices. Offscreen/tab visibility pauses them, and reduced motion disables them. Section arrivals are staggered, cards respond to the pointer with restrained perspective, and a supplementary non-blocking cursor halo follows mouse movement. Native cursors, keyboard focus, touch and content reading remain intact. No database or content changes.
+
+## Section choreography and filter polish
+
+Each public collection has an original motion composition: editorial unfold and cover reveal, diagonal project tile assembly, journal swing, gallery fan, library glides, and story/interest expansion. The viewport observer rearms only after an element leaves a generous margin, so returning to a section replays the motion without edge flicker. Direction mirrors for Persian and motion distances are shorter on mobile; focus and reduced motion bypass animation. Collection search, category selector, submit and clear controls share 48px dimensions, alignment and gaps, with responsive grid rows on narrow screens. No data or route behavior changes.

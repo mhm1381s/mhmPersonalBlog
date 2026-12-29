@@ -359,3 +359,56 @@ test("neutral dark palette, moving light fields, cursor feedback and motion pref
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   } finally { await mobile.close(); }
 });
+
+test("section-specific choreography and symmetric collection filter controls", async ({page}) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto("/en");
+  for (const [id, motion] of [
+    ["articles","editorial-unfold"],["projects","tile-assembly"],["journal-home","journal-swing"],
+    ["gallery","gallery-fan"],["library","library-glide"],
+  ]) {
+    const card = page.locator("#"+id+" .item-card").first();
+    // In a fresh seeded database some collections may be empty.
+    if (!(await card.count())) continue;
+    await page.locator("#"+id).evaluate(el=>el.scrollIntoView({block:"start"}));
+    await expect(card).toHaveClass(/entered/);
+    await expect(card).toHaveCSS("animation-name",motion);
+    await page.waitForTimeout(1100);
+  }
+  const project = page.locator("#projects .item-card").first();
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await expect(project).not.toHaveClass(/entered/);
+  await page.locator("#projects").evaluate(el=>el.scrollIntoView({block:"start"}));
+  await expect(project).toHaveCSS("animation-name","tile-assembly");
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await expect(project).toHaveCSS("animation-name","none");
+
+  for (const locale of ["en","fa"]) {
+    for (const section of ["articles","projects","journal","library"]) {
+      await page.goto("/"+locale+"/"+section+"?q=test");
+      for (const width of [1440,768,641,390,360]) {
+        await page.setViewportSize({width,height:900});
+        const fields = await page.locator(".filters :is(input[type=search],select,.button)").evaluateAll(els=>els.map(el => {
+          const r = el.getBoundingClientRect();
+          return {height:r.height,top:r.top,left:r.left,right:r.right};
+        }));
+        expect(fields.length).toBeGreaterThanOrEqual(3);
+        expect(fields.every(f=>f.height===48)).toBe(true);
+        const iconCenter = await page.locator(".filters .search-field").evaluate(el=>{
+          const input=el.querySelector("input")!.getBoundingClientRect();
+          const icon=el.querySelector("svg")!.getBoundingClientRect();
+          return Math.abs((input.top+input.height/2)-(icon.top+icon.height/2));
+        });
+        expect(iconCenter).toBeLessThanOrEqual(1);
+
+        if (width>640) expect(new Set(fields.map(f=>f.top)).size).toBe(1);
+        for (let i=0;i<fields.length;i++) {
+          expect(fields[i].left).toBeGreaterThanOrEqual(0);
+          expect(fields[i].right).toBeLessThanOrEqual(width+0.5);
+        }
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    }
+  }
+});

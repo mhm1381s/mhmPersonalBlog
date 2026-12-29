@@ -44,15 +44,25 @@ export function PublicMotion() {
     if (hero) document.querySelectorAll(".hero,.home-section[id]").forEach((el) => spy.observe(el));
     const reveal = new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("entered");
-          reveal.unobserve(entry.target);
-        }
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("entered");
+        reveal.unobserve(entry.target);
+        rearm.observe(entry.target);
       }
-    }, { threshold: 0.08 });
+    }, { rootMargin: "0px 0px -3% 0px" });
+    // Rearm only after the element moves well outside the viewport.
+    // This avoids flicker while the element is actually animating.
+    const rearm = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) continue;
+        entry.target.classList.remove("entered");
+        rearm.unobserve(entry.target);
+        reveal.observe(entry.target);
+      }
+    }, { rootMargin: "160px 120px" });
     // No initially-hidden class: content remains readable without JavaScript.
-    document.querySelectorAll(".item-card,.home-section .section-head,.stories-section,.topic-bar,.gallery-teasers > *, .library-teasers > *")
-      .forEach((el) => reveal.observe(el));
+    const revealTargets = document.querySelectorAll(".site-main .item-card,.home-section .section-head,.stories-list li,.topic-bar,.home-section > .empty");
+    revealTargets.forEach((el) => reveal.observe(el));
 
     const headings = article?.querySelectorAll<HTMLElement>(".prose h2[id]");
     let scrollFrame = 0, pointerFrame = 0;
@@ -166,6 +176,8 @@ export function PublicMotion() {
       spy.disconnect();
       visibility.disconnect();
       reveal.disconnect();
+      rearm.disconnect();
+      revealTargets.forEach((el) => el.classList.remove("entered"));
       lights?.classList.remove("is-offscreen", "is-hidden");
       window.removeEventListener("scroll", scheduleScroll);
       window.removeEventListener("resize", scheduleScroll);
