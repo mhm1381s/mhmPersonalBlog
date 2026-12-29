@@ -28,7 +28,7 @@ export default async function Home({params}:Props) {
   const person = await profile();
   const [projects,journal,gallery,library,research,portrait,cover] = await Promise.all([
     listPublic("projects",locale,{limit:3}),listPublic("journal",locale,{limit:3}),
-    listPublic("gallery",locale,{limit:2}),listPublic("library",locale,{limit:3}),listPublic("articles",locale,{limit:2}),
+    listPublic("gallery",locale,{limit:2}),listPublic("library",locale,{limit:3}),listPublic("articles",locale,{limit:3,chronological:true}),
     person.portrait ? findPublicAsset(person.portrait) : undefined,findPublicAsset(coverId),
   ]);
   const p = person[locale];
@@ -41,7 +41,7 @@ export default async function Home({params}:Props) {
     {icon:Gamepad2,title:fa ? "بازی" : "Gaming",id:"ab6d1d54-8f81-47fe-a377-2ac5d1d2b004"},
     {icon:Flag,title:fa ? "فرمول یک" : "Formula 1",id:"ab6d1d54-8f81-47fe-a377-2ac5d1d2b005"},
   ];
-  const featuredArticle = research.items[0];
+
   const collections:{kind:Kind;label:string;items:PublicEntry[]}[] = [
     {kind:"gallery",label:t.gallery,items:gallery.items},
     {kind:"library",label:t.library,items:library.items},
@@ -52,14 +52,16 @@ export default async function Home({params}:Props) {
 
   return <SiteShell locale={locale}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd}}/>
-    <section className="hero magazine-hero">
+    <section className="hero magazine-hero" id="home">
+      <div className="aurora" aria-hidden="true"><i/><i/><i/></div>
       <div className="hero-copy">
         <p className="hero-name"><span aria-hidden="true"/>{p.name}</p>
         <h1>{p.headline}</h1>
+        <p className="hero-role">{p.role}</p>
         <p className="hero-bio">{p.bio}</p>
         <div className="hero-actions">
-          <Link className="button primary" href={localePath(locale,"journal")}><BookOpen size={17}/>{fa ? "خواندن روزنوشت" : "Read the journal"}</Link>
-          <Link className="about-link" href={localePath(locale,"about")}>{t.aboutMe}<Arrow size={16}/></Link>
+          <Link className="button primary" href="#articles"><BookOpen size={17}/>{t.latestArticles}</Link>
+          <Link className="button secondary about-link" href={localePath(locale,"about")}>{t.aboutMe}<Arrow size={16}/></Link>
         </div>
         <div className="hero-socials">{person.links.map(({label,url}) => {
           const Icon = iconFor[label];
@@ -71,10 +73,15 @@ export default async function Home({params}:Props) {
         {!portrait && cover && <figcaption>{fa ? "میزِ آرام · تصویرسازی" : "A Quiet Desk · Illustration"}</figcaption>}
       </figure>
     </section>
-    <section className="topic-bar" aria-label={t.interests}>
-      <p>{t.interests}</p>
-      <div>{topics.map(({icon:Icon,title,id}) => <Link key={id} href={localePath(locale,"journal")+"?term="+id}><Icon size={17}/>{title}</Link>)}</div>
-      <Link href="#journal-home" aria-label={t.journal} className="topic-scroll"><ArrowDown size={18}/></Link>
+    <section className="home-section magazine-section" id="articles">
+      <div className="section-head"><h2>{t.latestArticles}</h2><Link href={localePath(locale,"articles")}>{t.allArticles} <Arrow size={16}/></Link></div>
+      {research.items.length ? <div className="cards-grid bento">{research.items.map(item => <EntryCard key={item.id} item={item} locale={locale}/>)}</div>
+        : <EmptyState kind="articles" locale={locale}/>}
+    </section>
+    <section className="home-section magazine-section" id="projects">
+      <div className="section-head"><h2>{t.selected}</h2><Link href={localePath(locale,"projects")}>{t.allProjects} <Arrow size={16}/></Link></div>
+      {projects.items.length ? <div className="cards-grid bento">{projects.items.map((item,index) => <EntryCard key={item.id} {...{item,index,locale}}/>)}</div>
+        : <EmptyState kind="projects" locale={locale}/>}
     </section>
     <Stories locale={locale}/>
     <section className="home-section magazine-section" id="journal-home">
@@ -82,21 +89,17 @@ export default async function Home({params}:Props) {
       {journal.items.length ? <div className="cards-grid magazine-stories">{journal.items.map((item) => <EntryCard key={item.id} item={item} locale={locale}/>)}</div>
         : <EmptyState kind="journal" locale={locale}/>}
     </section>
-    {featuredArticle && <section className="home-section magazine-section research-section">
-      <div className="section-head"><h2>{fa ? "مطالعه و پژوهش" : "Reading & research"}</h2><Link href={localePath(locale,"articles")}>{t.articles} <Arrow size={16}/></Link></div>
-      <EntryCard item={featuredArticle} locale={locale}/>
-    </section>}
     <div className="magazine-collections">
-      {collections.map(({kind,label,items}) => <section key={kind} className="home-section magazine-section">
+      {collections.map(({kind,label,items}) => <section key={kind} id={kind} className="home-section magazine-section">
         <div className="section-head"><h2>{label}</h2><Link href={localePath(locale,kind)}>{fa ? "مشاهدهٔ همه" : "Browse all"} <Arrow size={16}/></Link></div>
         {items.length ? <div className={kind === "gallery" ? "gallery-teasers" : "library-teasers"}>{items.map((item) => <EntryCard key={item.id} item={item} locale={locale}/>)}</div>
           : <EmptyState kind={kind} locale={locale}/>}
       </section>)}
     </div>
-    <section className="home-section magazine-section">
-      <div className="section-head"><h2>{t.selected}</h2><Link href={localePath(locale,"projects")}>{t.allProjects} <Arrow size={16}/></Link></div>
-      {projects.items.length ? <div className="cards-grid">{projects.items.map((item,index) => <EntryCard key={item.id} {...{item,index,locale}}/>)}</div>
-        : <EmptyState kind="projects" locale={locale}/>}
+    <section className="topic-bar" aria-label={t.interests}>
+      <p>{t.interests}</p>
+      <div>{topics.map(({icon:Icon,title,id}) => <Link key={id} href={localePath(locale,"journal")+"?term="+id}><Icon size={17}/>{title}</Link>)}</div>
+      <Link href="#journal-home" aria-label={t.journal} className="topic-scroll"><ArrowDown size={18}/></Link>
     </section>
   </SiteShell>;
 }

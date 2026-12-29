@@ -19,3 +19,7 @@ The homepage now foregrounds a bilingual personal journal, interests and social 
 ## Owner recovery
 
 Added bilingual owner password recovery using an expiring, single-use operator-issued secret, atomic credential replacement and session version invalidation. The existing content and media storage remain unchanged. Recovery requires explicitly configured Production variables; no email service or public reset bypass is introduced.
+
+## Public portfolio and article reading
+
+The home feed and article archive explicitly request chronological public translations. The public skin uses scoped tokens and native animation, with motion paused when the hero exits the viewport. The studio keeps its previous palette. The shared Markdown renderer resolves top-level paragraph media references against the current article's image list only. The first attachment is reserved for the cover. The editor offers subsequent images at the current selection. Figure captions follow reading order and unreferenced images appear after the text. No content migration or authorization change is required.

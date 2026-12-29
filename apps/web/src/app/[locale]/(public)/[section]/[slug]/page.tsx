@@ -61,8 +61,8 @@ export default async function Detail({params,searchParams}:Props) {
         {item.repository && <a className="button secondary" href={item.repository} rel="noreferrer"><Github size={17}/>{t.source}</a>}
         {item.demo && <a className="button secondary" href={item.demo} rel="noreferrer"><ExternalLink size={17}/>{section === "projects" ? t.demo : t.openResource}</a>}
       </div>}
-      {section !== "journal" && images.length > 0 && <Lightbox slides={images}/>}
-      {item.text.body && <Markdown>{item.text.body}</Markdown>}
+      {section !== "journal" && section !== "articles" && images.length > 0 && <Lightbox slides={images}/>}
+      {section === "articles" ? <Markdown slides={images} locale={locale}>{item.text.body}</Markdown> : item.text.body && <Markdown>{item.text.body}</Markdown>}
       {section === "journal" && images.length > 0 && <Lightbox slides={images}/>}
       <Attachments media={item.media} locale={locale}/>
       {section === "gallery" && <AlbumItems locale={locale} section={section} id={item.id} slug={item.text.slug} page={(await searchParams).page}/>}

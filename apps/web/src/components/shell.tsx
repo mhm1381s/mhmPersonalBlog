@@ -5,7 +5,9 @@ import { messages } from "@mh/i18n";
 import { localePath, profile } from "@/lib/site";
 import { Language, MobileMenu, ThemeControl } from "./controls";
 
-const nav = ["home","journal","gallery","library","about","projects","articles","contact"] as const;
+import { PublicMotion } from "./public-motion";
+
+const nav = ["home","articles","projects","journal","gallery","library","about","contact"] as const;
 export function Wordmark({brand}:{brand:string}) {
   return <span className="wordmark" dir="ltr"><span className="wordmark-icon" aria-hidden="true">MH</span><span>{brand}</span></span>;
 }
@@ -18,6 +20,7 @@ export async function SiteShell({locale,section,alternate,children}:{
   const other = locale === "en" ? "fa" : "en";
   const links = nav.map((key) => ({href:localePath(locale,key === "home" ? "" : key),label:t[key],active:key === (section ?? "home")}));
   return <>
+    <PublicMotion/>
     <a className="skip" href="#main">{t.skip}</a>
     <header className="site-header">
       <div className="wrap header-inner">
@@ -36,9 +39,10 @@ export async function SiteShell({locale,section,alternate,children}:{
     <footer className="site-footer">
       <div className="wrap footer-inner">
         <Link href={localePath(locale)}><Wordmark brand={p.brand}/></Link>
+        <div className="footer-links">{links.slice(1,-1).map(link=><Link key={link.href} href={link.href}>{link.label}</Link>)}</div>
         <div className="footer-links">
           {p.links.map(({label,url},i) => <a key={url+i} href={url} rel="noreferrer">{label}</a>)}
-          <Link href={localePath(locale,"contact")}>{t.contact}</Link>
+          <Link className="button primary" href={localePath(locale,"contact")}>{t.contact}</Link>
           <Link className="studio-enter" href={localePath(locale,"admin")}><LockKeyhole size={15}/>{t.dashboard}</Link>
           <a href={"/rss/" + locale} aria-label={t.rss} title={t.rss}><Rss size={17}/></a>
         </div>

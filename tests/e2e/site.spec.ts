@@ -29,7 +29,7 @@ test("localized navigation, theme persistence, mobile menu, and responsive width
   await page.getByRole("button",{name:"Dark",exact:true}).click();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
-  for (const width of [375,390,768,1024,1440,1920]) {
+  for (const width of [360,375,390,760,761,768,1024,1440,1920]) {
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
@@ -46,7 +46,7 @@ test("localized navigation, theme persistence, mobile menu, and responsive width
   await expect(page).toHaveURL(/\/fa\/projects\/.+/);
   await expect(page.getByRole("heading",{level:1})).toHaveText("GolangLearning");
   await page.goto("/fa");
-  for (const width of [375,390,768,1024,1440,1920]) {
+  for (const width of [360,375,390,760,761,768,1024,1440,1920]) {
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
@@ -54,6 +54,9 @@ test("localized navigation, theme persistence, mobile menu, and responsive width
   await page.screenshot({path:testInfo.outputPath("fa-light.png"),fullPage:true,animations:"disabled"});
   await page.setViewportSize({width:390,height:844});
   await page.screenshot({path:testInfo.outputPath("fa-mobile.png"),fullPage:true,animations:"disabled"});
+  await page.locator(".mobile-nav summary").click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".mobile-nav summary")).toBeFocused();
   await page.locator(".mobile-nav summary").click();
   await page.getByRole("navigation",{name:"منوی پیمایش"}).getByRole("link",{name:"کتابخانه"}).click();
   await expect(page).toHaveURL(/\/fa\/library$/);
@@ -198,6 +201,46 @@ test("article and journal publication supplies rendered Markdown and a localized
 });
 
 
+test("article cover, selected figures and keyboard zoom use only attached images",async({page,context})=>{
+  await setSession(context,ownerId);
+  await page.goto("/en/admin/articles/new");
+  const ids:string[]=[];
+  for(const name of ["cover","diagram","detail"]){
+    const data=await page.evaluate(()=>document.createElement("canvas").toDataURL().split(",")[1]);
+    const response=await context.request.post("/api/admin/media",{headers:{origin:"http://localhost:3100"},multipart:{
+      file:{name:name+".png",mimeType:"image/png",buffer:Buffer.from(data,"base64")},altEn:name
+    }});
+    expect(response.status()).toBe(201);
+    ids.push((await response.json()).id);
+  }
+  await page.locator('[name="en.title"]').fill("Article figures");
+  await page.locator('[name="en.slug"]').fill("article-figures");
+  await page.getByRole("button",{name:"Choose media"}).click();
+  for(const name of ["cover","diagram","detail"])await page.getByRole("button",{name:name+".webp",exact:true}).click();
+  await page.getByRole("dialog").getByRole("button",{name:"Close",exact:true}).last().click();
+  await page.locator('[name="en.body"]').fill("## Workflow\n\n[Figure 1](/api/media/"+ids[2]+"?w=1920)\n\n![Diagram](/api/media/"+ids[1]+")\n\n![External](https://example.org/no.png)\n\n~~~\n![Cover](/api/media/"+ids[0]+")\n~~~");
+  await page.getByRole("button",{name:"Publish",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Unpublish"})).toBeVisible();
+  await page.goto("/en/articles/article-figures");
+  await expect(page.locator(".prose img")).toHaveCount(3);
+  await expect(page.locator(".prose img").nth(1)).toHaveAttribute("alt","detail");
+  await expect(page.locator(".contents a")).toHaveAttribute("href","#section-1");
+  await expect(page.locator(".prose pre")).toContainText("![Cover]");
+  const button=page.locator(".inline-figure button").nth(1);
+  await button.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+  await page.goto("/en");
+  await expect(page.locator("#articles .card-link").first()).toHaveText("Article figures");
+  await page.locator("#articles .card-link").first().hover();
+  await expect(page.locator(".site-header")).toHaveClass(/compact/);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await expect(page.locator(".site-header")).not.toHaveClass(/compact/);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await expect(page.locator(".aurora i").first()).toHaveCSS("animation-name","none");
+});
+
 test("activates the single owner, signs in with a password and publishes a story",async ({page,browser}) => {
   await page.goto("/en/admin/sign-in");
   await page.getByLabel("Email",{exact:true}).fill(ownerId);
@@ -245,7 +288,7 @@ test("recovers the owner password and revokes old sessions and reset codes",asyn
       await page.getByRole("button",{name:"Reset password"}).click();
     }
     await submit("cd".repeat(32));
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Password recovery failed");
     await submit("ab".repeat(32));
     await expect(page.getByRole("status")).toContainText("Password changed");
     const stale = await oldSession.newPage();
@@ -254,13 +297,13 @@ test("recovers the owner password and revokes old sessions and reset codes",asyn
     await page.getByLabel("Email",{exact:true}).fill(ownerId);
     await page.getByLabel("Password",{exact:true}).fill("isolated-studio-test-password");
     await page.getByRole("button",{name:"Sign in",exact:true}).click();
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
     await page.getByLabel("Email",{exact:true}).fill(ownerId);
     await page.getByLabel("Password",{exact:true}).fill(fresh);
     await page.getByRole("button",{name:"Sign in",exact:true}).click();
     await expect(page).toHaveURL(/\/en\/admin$/);
     await page.goto("/en/admin/forgot-password");
     await submit("ab".repeat(32));
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   } finally {await oldSession.close();}
 });

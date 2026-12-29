@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef,useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Kind, Locale, Profile } from "@mh/core";
 import type { getAdminEntry, Term } from "@mh/database";
@@ -11,8 +11,12 @@ import { MediaPicker, type MediaOption } from "./media-picker";
 type Editable = NonNullable<Awaited<ReturnType<typeof getAdminEntry>>>;
 const languages = ["fa","en"] as const;
 
-function Translation({language,value}:{language:Locale;value?:Editable["texts"][number]}) {
+function Translation({language,value,images}:{images?:MediaOption[];language:Locale;value?:Editable["texts"][number]}) {
   const t = useTranslations();
+  const area=useRef<HTMLTextAreaElement>(null);
+  const slides=images?.filter(item=>item.mime.startsWith("image/")).map(item=>({
+    id:item.id,alt:(language==="fa"?item.altFa:item.altEn)||item.filename,width:item.width||800,height:item.height||600
+  }));
   const [body,setBody] = useState(value?.body ?? "");
   const [preview,setPreview] = useState(false);
   return <section className="form-section" lang={language} dir={language === "fa" ? "rtl" : "ltr"}>
@@ -22,9 +26,21 @@ function Translation({language,value}:{language:Locale;value?:Editable["texts"][
     <label>{t("slug")}<input name={language+".slug"} defaultValue={value?.slug} maxLength={100}
       pattern={String.raw`[\p{L}\p{N}]+(?:\x2D[\p{L}\p{N}]+)*`}/></label>
     <label>{t("summary")}<textarea name={language+".summary"} defaultValue={value?.summary} rows={2} maxLength={400}/></label>
-    <label>{t("body")}<textarea name={language+".body"} value={body} onChange={(event) => setBody(event.target.value)} rows={8} maxLength={80000}/></label>
+    <label>{t("body")}<textarea ref={area} name={language+".body"} value={body} onChange={(event) => setBody(event.target.value)} rows={8} maxLength={80000}/></label>
+    {slides && slides.length>1 && <select aria-label={t("insertImage")} value="" onChange={event=>{
+      const slide=slides.find(s=>s.id===event.target.value),el=area.current;
+      if(!slide||!el)return;
+      const start=el.selectionStart;
+      const alt=slide.alt.replace(/[\[\]\\\r\n]/g," ");
+      const markup="\n\n!["+alt+"](/api/media/"+slide.id+"?w=1920)\n\n";
+      const next=body.slice(0,start)+markup+body.slice(el.selectionEnd);
+      if(next.length>80000)return;
+      setBody(next);
+      el.dispatchEvent(new Event("input",{bubbles:true}));
+      requestAnimationFrame(()=>{el.focus();el.setSelectionRange(start+markup.length,start+markup.length)});
+    }}><option value="">{t("insertImage")}</option>{slides.slice(1).map(s=><option key={s.id} value={s.id}>{s.alt}</option>)}</select>}
     <button className="button secondary" type="button" aria-pressed={preview} onClick={() => setPreview(!preview)}>{t("preview")}</button>
-    {preview && <div className="markdown-preview"><Markdown>{body}</Markdown></div>}
+    {preview && <div className="markdown-preview"><Markdown locale={language} slides={slides}>{body}</Markdown></div>}
   </section>;
 }
 
@@ -32,13 +48,14 @@ export function EntryEditor({entry,terms,media,albums,kind,locale,story=false}:{
   entry?:Editable;terms:Term[];media:MediaOption[];albums:{id:string;title:string}[];kind:Kind;locale:Locale;story?:boolean;
 }) {
   const t = useTranslations();
+  const [selected,setSelected]=useState(media);
   return <>
     <ActionForm action={writeEntry} track className="editor">
       <input type="hidden" name="kind" value={kind}/><input type="hidden" name="locale" value={locale}/>
       {entry && <input type="hidden" name="id" value={entry.id}/>}
       <p className="form-note">{t("translationHelp")}</p>
       <div className="edit-grid">
-        {languages.map((language) => <Translation key={language} language={language} value={entry?.texts.find((item) => item.locale === language)}/>)}
+        {languages.map((language) => <Translation images={kind==="articles"?selected:undefined} key={language} language={language} value={entry?.texts.find((item) => item.locale === language)}/>)}
       </div>
       <section className="form-section publish-section">
         <h2>{t("settings")}</h2>
@@ -65,7 +82,7 @@ export function EntryEditor({entry,terms,media,albums,kind,locale,story=false}:{
           {terms.filter(({type}) => type === "tag").map(({id,labels}) => <label key={id} className="check">
             <input name="tags" type="checkbox" value={id} defaultChecked={entry?.labels.some((term) => term.id === id)}/>
             {labels[locale] || labels.en || labels.fa}</label>)}</fieldset>}
-        <MediaPicker label={t("media")} initial={media}/>
+        <MediaPicker label={t("media")} initial={media} onSelection={setSelected}/>
         <p className="form-note">{t("mediaHelp")} {t("mediaPolicy")}</p>
         <div className="inline-actions">
           <button type="submit" name="intent" value="draft" className="button secondary">{t(entry?.status === "published" ? "unpublish" : "saveDraft")}</button>

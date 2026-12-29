@@ -48,7 +48,14 @@ export function Language({href,preservePath=false}:{href:string;preservePath?:bo
 
 export function MobileMenu({links}:{links:{href:string;label:string;active:boolean}[]}) {
   const t = useTranslations();
-  return <details className="mobile-nav">
+  return <details className="mobile-nav" onToggle={event=>{
+    if(event.currentTarget.open) event.currentTarget.querySelector("a")?.focus();
+  }} onKeyDown={event=>{
+    if(event.key==="Escape"){
+      event.currentTarget.open=false;
+      event.currentTarget.querySelector("summary")?.focus();
+    }
+  }}>
     <summary className="icon-button" aria-label={t("menu")}><Menu size={21}/></summary>
     <nav className="popover" aria-label={t("menu")}>
       {links.map(({href,label,active}) => <Link key={href} href={href} aria-current={active ? "page" : undefined}
