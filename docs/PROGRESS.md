@@ -31,3 +31,7 @@ The second visual pass uses a shared, genuinely neutral #0a0a0a dark canvas and 
 ## Section choreography and filter polish
 
 Each public collection has an original motion composition: editorial unfold and cover reveal, diagonal project tile assembly, journal swing, gallery fan, library glides, and story/interest expansion. The viewport observer rearms only after an element leaves a generous margin, so returning to a section replays the motion without edge flicker. Direction mirrors for Persian and motion distances are shorter on mobile; focus and reduced motion bypass animation. Collection search, category selector, submit and clear controls share 48px dimensions, alignment and gaps, with responsive grid rows on narrow screens. No data or route behavior changes.
+
+## Scroll arrival timing
+
+Scroll-triggered section compositions hold their initial pose instead of starting near the bottom edge. A card enters only once it overlaps the main reading band with sufficient visibility and scroll input has settled for 200 ms. Further scroll events reset the timer; quickly passing a section does not play its animation offscreen. Near-end, focus and reduced-motion handling preserve access to remaining content. Previously chosen animation styles, layout and data remain unchanged.

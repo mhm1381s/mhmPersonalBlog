@@ -559,73 +559,81 @@ body:has(.site-header) {
    Inline movement mirrors for RTL, with shorter trajectories on narrow screens. */
 .site-main {
   --motion-inline: 1;
-  --motion-distance: clamp(44px, 6vw, 94px);
+  --motion-distance: clamp(32px, calc((100vw - var(--page-width)) / 2 - 10px), 94px);
+  --fan-turn: 7deg;
 }
 [dir="rtl"] .site-main { --motion-inline: -1; }
+@media (max-width: 1040px) {
+  .site-main { --motion-distance: 20px; --fan-turn: 4deg; }
+}
 @media (max-width: 760px) {
-  .site-main { --motion-distance: 30px; }
+  .site-main { --motion-distance: clamp(12px, 3vw, 24px); --fan-turn: 3deg; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .entered, .site-header details[open] .popover {
+  :is(.entered, .motion-ready), .site-header details[open] .popover {
     animation: section-arrive 760ms var(--ease) backwards;
   }
-  .home-section .section-head.entered {
+  .home-section .section-head:is(.entered, .motion-ready) {
     animation: heading-sweep 760ms var(--ease) backwards;
   }
   /* Articles expand out of an editorial strip. The covers open with the cards. */
-  #articles .item-card.entered, .site-main > .cards-grid .articles-card.entered {
+  #articles .item-card:is(.entered, .motion-ready), .site-main > .cards-grid .articles-card:is(.entered, .motion-ready) {
     animation: editorial-unfold 950ms var(--ease) backwards;
     transform-origin: center top;
   }
-  #articles .item-card.entered .card-cover img, .site-main > .cards-grid .articles-card.entered .card-cover img {
+  #articles .item-card:is(.entered, .motion-ready) .card-cover img, .site-main > .cards-grid .articles-card:is(.entered, .motion-ready) .card-cover img {
     animation: cover-open 1100ms var(--ease) backwards;
     animation-delay: inherit;
   }
   /* Projects assemble like tiles, from opposite edges and diagonals. */
-  #projects .item-card.entered, .site-main > .cards-grid .projects-card.entered {
+  #projects .item-card:is(.entered, .motion-ready), .site-main > .cards-grid .projects-card:is(.entered, .motion-ready) {
     animation: tile-assembly 1000ms cubic-bezier(.16, 1, .3, 1) backwards;
     --tile-x: calc(var(--motion-inline) * var(--motion-distance) * -1);
     --tile-y: 40px;
     --tile-turn: calc(-6deg * var(--motion-inline));
   }
-  #projects .item-card.entered:nth-child(3n + 2), .site-main > .cards-grid .projects-card.entered:nth-child(3n + 2) {
+  #projects .item-card:is(.entered, .motion-ready):nth-child(3n + 2), .site-main > .cards-grid .projects-card:is(.entered, .motion-ready):nth-child(3n + 2) {
     --tile-x: 0px;
     --tile-y: 70px;
     --tile-turn: 0deg;
   }
-  #projects .item-card.entered:nth-child(3n), .site-main > .cards-grid .projects-card.entered:nth-child(3n) {
+  #projects .item-card:is(.entered, .motion-ready):nth-child(3n), .site-main > .cards-grid .projects-card:is(.entered, .motion-ready):nth-child(3n) {
     --tile-x: calc(var(--motion-inline) * var(--motion-distance));
     --tile-y: -18px;
     --tile-turn: calc(6deg * var(--motion-inline));
   }
   /* Journal pages swing gently into their reading position. */
-  #journal-home .item-card.entered, .journal-list .item-card.entered {
+  #journal-home .item-card:is(.entered, .motion-ready), .journal-list .item-card:is(.entered, .motion-ready) {
     animation: journal-swing 930ms var(--ease) backwards;
     transform-origin: center top;
   }
-  #journal-home .item-card.entered:nth-child(even), .journal-list .item-card.entered:nth-child(even) {
+  #journal-home .item-card:is(.entered, .motion-ready):nth-child(even), .journal-list .item-card:is(.entered, .motion-ready):nth-child(even) {
     --motion-inline: -1;
   }
-  [dir="rtl"] :is(#journal-home, .journal-list) .item-card.entered:nth-child(even) { --motion-inline: 1; }
+  [dir="rtl"] :is(#journal-home, .journal-list) .item-card:is(.entered, .motion-ready):nth-child(even) { --motion-inline: 1; }
   /* Gallery opens as a fan; library rows glide on the opposite axis. */
-  #gallery .item-card.entered, .site-main > .cards-grid .gallery-card.entered {
+  #gallery .item-card:is(.entered, .motion-ready), .site-main > .cards-grid .gallery-card:is(.entered, .motion-ready) {
     animation: gallery-fan 1000ms var(--ease) backwards;
     --fan-sign: -1;
   }
-  #gallery .item-card.entered:nth-child(even), .site-main > .cards-grid .gallery-card.entered:nth-child(even) {
+  #gallery .item-card:is(.entered, .motion-ready):nth-child(even), .site-main > .cards-grid .gallery-card:is(.entered, .motion-ready):nth-child(even) {
     --fan-sign: 1;
   }
-  #library .item-card.entered, .site-main > .cards-grid .library-card.entered {
+  #library .item-card:is(.entered, .motion-ready), .site-main > .cards-grid .library-card:is(.entered, .motion-ready) {
     animation: library-glide 880ms var(--ease) backwards;
   }
-  .stories-list li.entered { animation: story-pop 720ms var(--ease) backwards; }
-  .topic-bar.entered { animation: interest-expand 880ms var(--ease) backwards; }
-  .item-card.entered:nth-child(3n + 2), .stories-list li.entered:nth-child(3n + 2) { animation-delay: 105ms; }
-  .item-card.entered:nth-child(3n), .stories-list li.entered:nth-child(3n) { animation-delay: 210ms; }
+  .stories-list li:is(.entered, .motion-ready) { animation: story-pop 720ms var(--ease) backwards; }
+  .topic-bar:is(.entered, .motion-ready) { animation: interest-expand 880ms var(--ease) backwards; }
+  .item-card:is(.entered, .motion-ready):nth-child(3n + 2), .stories-list li:is(.entered, .motion-ready):nth-child(3n + 2) { animation-delay: 105ms; }
+  .item-card:is(.entered, .motion-ready):nth-child(3n), .stories-list li:is(.entered, .motion-ready):nth-child(3n) { animation-delay: 210ms; }
   /* Never delay access to keyboard-focused content. */
-  .entered:focus-within, .entered:focus-within .card-cover img { animation: none !important; }
+  :is(.entered, .motion-ready):focus-within, :is(.entered, .motion-ready):focus-within .card-cover img { animation: none !important; }
+  /* Keep the same animation and elapsed time when the observer releases it. */
+  .motion-ready, .motion-ready .card-cover img {
+    animation-play-state: paused !important;
+  }
   @keyframes heading-sweep {
-    from { opacity: .15; translate: calc(-1 * var(--motion-inline) * 32px) 0; clip-path: inset(0 0 95% 0); }
+    from { opacity: .15; translate: calc(-1 * var(--motion-inline) * min(32px, var(--motion-distance))) 0; clip-path: inset(0 0 95% 0); }
     to { opacity: 1; translate: 0 0; clip-path: inset(0); }
   }
   @keyframes editorial-unfold {
@@ -647,7 +655,7 @@ body:has(.site-header) {
     to { opacity: 1; translate: 0 0; rotate: x 0deg; scale: 1; }
   }
   @keyframes gallery-fan {
-    from { opacity: .2; translate: calc(var(--fan-sign) * var(--motion-inline) * var(--motion-distance) * .68) 36px; rotate: calc(var(--fan-sign) * var(--motion-inline) * 7deg); scale: .82; clip-path: inset(8% round 42px); }
+    from { opacity: .2; translate: calc(var(--fan-sign) * var(--motion-inline) * var(--motion-distance) * .68) 36px; rotate: calc(var(--fan-sign) * var(--motion-inline) * var(--fan-turn)); scale: .82; clip-path: inset(8% round 42px); }
     to { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; clip-path: inset(0 round 18px); }
   }
   @keyframes library-glide {

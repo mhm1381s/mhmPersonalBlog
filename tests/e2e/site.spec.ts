@@ -412,3 +412,47 @@ test("section-specific choreography and symmetric collection filter controls", a
     }
   }
 });
+
+test("scroll reveals wait for the central reading area and scroll settling", async ({page}) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto("/en");
+  const card = page.locator("#projects .item-card").first();
+  await expect(card).toHaveClass(/motion-ready/);
+  const positionAt = async (fraction:number) => {
+    await card.evaluate((el,fraction)=>window.scrollTo({
+      top:window.scrollY+el.getBoundingClientRect().top-window.innerHeight*fraction,
+      behavior:"instant",
+    }),fraction);
+  };
+  // A card grazing the bottom of the viewport stays fully staged even if scrolling stops.
+  await positionAt(.92);
+  await page.waitForTimeout(420);
+  await expect(card).toHaveClass(/motion-ready/);
+  await expect(card).toHaveCSS("animation-play-state","paused");
+  await expect(card).not.toHaveClass(/entered/);
+  // When the user reaches the main reading area, a fresh scroll event resets
+  // the delay instead of allowing an already-running animation to finish unseen.
+  await positionAt(.40);
+  await page.waitForTimeout(80);
+  await expect(card).not.toHaveClass(/entered/);
+  await positionAt(.34);
+  await page.waitForTimeout(90);
+  await expect(card).not.toHaveClass(/entered/);
+  await expect(card).toHaveClass(/entered/);
+  await expect(card).toHaveCSS("animation-play-state","running");
+  await expect(card).toHaveCSS("animation-name","tile-assembly");
+  await page.waitForTimeout(1100);
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  await expect(card).toHaveClass(/motion-ready/);
+  await expect(card).not.toHaveClass(/entered/);
+  // A fast pass through the center must not start the animation offscreen.
+  await positionAt(.4);
+  await page.waitForTimeout(50);
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  await page.waitForTimeout(300);
+  await expect(card).toHaveClass(/motion-ready/);
+  await expect(card).not.toHaveClass(/entered/);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await expect(card).toHaveCSS("animation-name","none");
+});
