@@ -307,3 +307,55 @@ test("recovers the owner password and revokes old sessions and reset codes",asyn
     await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   } finally {await oldSession.close();}
 });
+
+test("neutral dark palette, moving light fields, cursor feedback and motion preferences", async ({browser}) => {
+  const desktop = await browser.newContext({baseURL:"http://localhost:3100", viewport:{width:1440,height:900}, colorScheme:"dark", reducedMotion:"no-preference"});
+  try {
+    await desktop.addInitScript(() => Object.defineProperty(navigator, "hardwareConcurrency", {get: () => 2}));
+    const page = await desktop.newPage();
+    await page.goto("/en");
+    await expect(page.locator("body")).toHaveCSS("background-color","rgb(10, 10, 10)");
+    const palette = await page.locator("html").evaluate(el => {
+      const probe = document.createElement("span");
+      el.appendChild(probe);
+      const colors = ["--surface", "--raised", "--editorial-accent", "--editorial-tint"].map(name => {
+        probe.style.color = "var(" + name + ")";
+        return getComputedStyle(probe).color;
+      });
+      probe.remove();
+      return colors;
+    });
+    expect(palette).toEqual(["rgb(17, 17, 17)","rgb(27, 27, 27)","rgb(130, 207, 255)","rgb(20, 37, 55)"]);
+    const field = page.locator(".aurora i").first();
+    await expect(field).toHaveCSS("animation-play-state","running");
+    const start = await field.evaluate(el => getComputedStyle(el).transform);
+    await expect.poll(() => field.evaluate(el => getComputedStyle(el).transform)).not.toBe(start);
+    await page.mouse.move(350,300);
+    await expect(page.locator(".motion-cursor")).toHaveClass(/visible/);
+    const card = page.locator(".item-card").first();
+    await card.scrollIntoViewIfNeeded();
+    await card.hover({position:{x:30,y:30}});
+    await expect(page.locator(".motion-cursor")).toHaveClass(/interactive/);
+    await expect.poll(() => card.evaluate(el=>el.style.getPropertyValue("--tilt-x"))).not.toBe("");
+    await page.mouse.down();
+    await expect(page.locator(".motion-cursor")).toHaveClass(/pressed/);
+    // Release outside the link so the test stays on the homepage.
+    await page.mouse.move(10,10);
+    await page.mouse.up();
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    await expect(field).toHaveCSS("animation-play-state","paused");
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await expect(field).toHaveCSS("animation-play-state","running");
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await expect(field).toHaveCSS("animation-name","none");
+    await expect(page.locator(".motion-cursor")).toBeHidden();
+  } finally { await desktop.close(); }
+  const mobile = await browser.newContext({baseURL:"http://localhost:3100", viewport:{width:390,height:844}, hasTouch:true, isMobile:true, colorScheme:"dark"});
+  try {
+    const page = await mobile.newPage();
+    await page.goto("/fa");
+    await expect(page.locator(".motion-cursor")).toBeHidden();
+    await expect(page.locator(".aurora i").first()).toHaveCSS("animation-play-state","running");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  } finally { await mobile.close(); }
+});

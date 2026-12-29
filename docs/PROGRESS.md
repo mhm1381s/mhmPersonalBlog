@@ -23,3 +23,7 @@ Added bilingual owner password recovery using an expiring, single-use operator-i
 ## Public portfolio and article reading
 
 The home feed and article archive explicitly request chronological public translations. The public skin uses scoped tokens and native animation, with motion paused when the hero exits the viewport. The studio keeps its previous palette. The shared Markdown renderer resolves top-level paragraph media references against the current article's image list only. The first attachment is reserved for the cover. The editor offers subsequent images at the current selection. Figure captions follow reading order and unreferenced images appear after the text. No content migration or authorization change is required.
+
+## Motion and neutral color refinement
+
+The second visual pass uses a shared, genuinely neutral #0a0a0a dark canvas and neutral surfaces in both the portfolio and studio, with a cool blue accent and unchanged semantic status colors. The homepage's independent light fields now follow distinct visible paths by CSS alone, including on touch and lower-core devices. Offscreen/tab visibility pauses them, and reduced motion disables them. Section arrivals are staggered, cards respond to the pointer with restrained perspective, and a supplementary non-blocking cursor halo follows mouse movement. Native cursors, keyboard focus, touch and content reading remain intact. No database or content changes.
